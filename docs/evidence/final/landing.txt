@@ -1,0 +1,11 @@
+ok   landing: loads with no console errors or failed requests
+ok   landing: no three.js / viewer chunk and no model requested before interaction
+ok   landing: all images load; shots have alt text (6 images)
+ok   landing: opens in the browser language (en)
+ok   landing: EN mailto has the subject (mailto:<contact address>?subject=Showroom%20demo%20request&body=Machine%20%2F%20product%3A%0AWhere%20I%20would%20show%20it%20(website%2C%20fair%2C%20dealers)%3A%0A)
+ok   landing: TR toggle switches language, headline, pressed state and image
+ok   landing: TR mailto has the subject (mailto:<contact address>?subject=Showroom%20demo%20talebi&body=Makine%20%2F%20%C3%BCr%C3%BCn%3A%0ANerede%20g%C3%B6stermek%20istiyorum%20(web%20sitesi%2C%20fuar%2C%20bayiler)%3A%0A)
+ok   landing: toggle back to EN
+ok   landing: phone 390: no horizontal scroll
+ok   landing: launching the demo loads the viewer in an iframe (20 requests)
+landing smoke: 10 checks passed

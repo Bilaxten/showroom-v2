@@ -1,0 +1,24 @@
+ok   lite: the lite proxy is the first live model on a throttled link (lod lite, 18 parts, 25698 triangles)
+ok   lite: no loading / detail text in the page while the proxy is shown (null)
+ok   lite: Inspect works on the proxy (X-ray, part card, explode slider) ({"lod":"lite","view":"xray","open":"fan","explode":0.55,"ghost":0.12})
+ok   lite: Save PNG pressed on the proxy waits for the real model, silently (waiting)
+ok   lite: ...and completes right after the swap ({"n":"turbofan-fan.png","lod":"full"})
+ok   lite: the real model is in: more geometry, same parts (fan vertices 381 -> 3492)
+ok   lite: X-ray, the open part card and the explode amount carried across the swap ({"early":{"lod":"lite","view":"xray","open":"fan","explode":0.55,"ghost":0.12},"after":{"view":"xray","open":"fan","explode":0.55,"ghost":0.12}})
+ok   lite: hotspots are there after the swap (no ghost parts left: one mesh set) (6 hotspots, 53 meshes)
+ok   lite: no loading / detail text after the swap
+ok   lite: the swap compiled no new shader program (programs 20 -> 16)
+ok   lite: no frame without triangles from the first live frame to the end (no flicker) (237 frames, min 51226)
+ok   lite: no long frame at the swap (frame gaps 0, 18, 16, 16 ms)
+ok   lite: no console errors (cold)
+ok   lite: the swap is sliced: no frame around it is long (worst frame 17 ms, swap over 51 ms, 48 ms prepare + compileAsync)
+ok   lite: the camera keeps its own motion across the swap (intro autorotate unchanged, same distance) ({"gap":17,"block":51.20000000111759,"compile":47.79999999888241,"speedAt":0.002323082607822739,"speedBefore":0.0026241358365923966,"distJump":0.000010076100615208361})
+ok   lite: a warm visit (full model cached) never shows the proxy ({"first":"full","everLite":false})
+ok   lite: no console errors (warm)
+ok   lite: pump set: the proxy shows with the picked configuration ({"lod":"lite","node":"motor__m3","code":"m3b2f2","stash":7})
+ok   lite: pump set: after the swap the same configuration, variants back in the stash as full nodes ({"node":"motor__m3","code":"m3b2f2","stash":7,"parts":15,"bigger":6171,"inScene":true})
+ok   lite: pump set: a configuration choice after the swap still works ({"ok":true,"code":"m1b2f2"})
+ok   lite: pump set: no console errors
+ok   lite: a blocked full model leaves a working viewer on the proxy ({"lod":"lite","parts":18,"err":"ready"})
+
+lite: 22/22 ok

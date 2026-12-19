@@ -1,0 +1,254 @@
+{
+  "note": "Assembled model space, metres of the source scene. Written by scripts/model/geometry-facts.mjs from the final model.glb; for the airflow animation.",
+  "axis": {
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "direction": [
+      1,
+      0,
+      0
+    ],
+    "inletAt": "min x",
+    "exhaustAt": "max x",
+    "radiusOf": "sqrt(y^2 + z^2)"
+  },
+  "flowPath": {
+    "inletRadius": 0.082,
+    "fanTipRadius": 1,
+    "fanHubRadius": 0.248,
+    "fanX": [
+      -0.086,
+      0.086
+    ],
+    "bypassInnerWallRadius": 1.141,
+    "bypassOuterWallRadius": 0.456,
+    "bypassX": [
+      -0.046,
+      0.77
+    ],
+    "coreIntakeRadius": 0.408,
+    "coreCasingRadius": 1.141,
+    "compressorX": [
+      -1,
+      1
+    ],
+    "combustorX": [
+      -0.378,
+      0.378
+    ],
+    "turbineX": [
+      -0.114,
+      1
+    ],
+    "exhaustConeX": [
+      -1,
+      1
+    ],
+    "exhaustConeBaseRadius": 0.89,
+    "nacelleExitX": 0.77,
+    "coreCasingExitX": 0.651
+  },
+  "groups": {
+    "nacelle_inlet": {
+      "x": [
+        -0.689,
+        0.689
+      ],
+      "radius": [
+        0.082,
+        1.046
+      ],
+      "triangles": 2612
+    },
+    "nacelle_aft": {
+      "x": [
+        -0.77,
+        0.77
+      ],
+      "radius": [
+        0.456,
+        1.118
+      ],
+      "triangles": 576
+    },
+    "spinner": {
+      "x": [
+        -1,
+        1
+      ],
+      "radius": [
+        0.001,
+        1
+      ],
+      "triangles": 828
+    },
+    "fan": {
+      "x": [
+        -0.086,
+        0.086
+      ],
+      "radius": [
+        0.248,
+        1
+      ],
+      "triangles": 25128
+    },
+    "ogv": {
+      "x": [
+        -0.046,
+        0.046
+      ],
+      "radius": [
+        0.329,
+        1
+      ],
+      "triangles": 9100
+    },
+    "compressor_case": {
+      "x": [
+        -1,
+        1
+      ],
+      "radius": [
+        0.363,
+        1.002
+      ],
+      "triangles": 17600
+    },
+    "core_case_front": {
+      "x": [
+        -1,
+        1
+      ],
+      "radius": [
+        0.272,
+        0.408
+      ],
+      "triangles": 414
+    },
+    "compressor_ip": {
+      "x": [
+        -1,
+        1
+      ],
+      "radius": [
+        0.419,
+        1.004
+      ],
+      "triangles": 78327
+    },
+    "compressor_hp": {
+      "x": [
+        -1,
+        1
+      ],
+      "radius": [
+        0.437,
+        0.686
+      ],
+      "triangles": 60530
+    },
+    "combustor_case": {
+      "x": [
+        -0.378,
+        0.378
+      ],
+      "radius": [
+        0.341,
+        1
+      ],
+      "triangles": 256
+    },
+    "combustor": {
+      "x": [
+        -0.234,
+        0.234
+      ],
+      "radius": [
+        0.73,
+        1.016
+      ],
+      "triangles": 5558
+    },
+    "turbine_case": {
+      "x": [
+        -0.651,
+        0.651
+      ],
+      "radius": [
+        0.728,
+        1.141
+      ],
+      "triangles": 608
+    },
+    "turbine_hp": {
+      "x": [
+        -0.114,
+        0.114
+      ],
+      "radius": [
+        0.642,
+        1.004
+      ],
+      "triangles": 9376
+    },
+    "turbine_lp": {
+      "x": [
+        -1,
+        1
+      ],
+      "radius": [
+        0.037,
+        1.001
+      ],
+      "triangles": 19550
+    },
+    "shafts": {
+      "x": [
+        -1,
+        1
+      ],
+      "radius": [
+        0.068,
+        1
+      ],
+      "triangles": 2732
+    },
+    "bearings": {
+      "x": [
+        -0.801,
+        0.801
+      ],
+      "radius": [
+        0.058,
+        1.043
+      ],
+      "triangles": 2772
+    },
+    "exhaust_cone": {
+      "x": [
+        -1,
+        1
+      ],
+      "radius": [
+        0.017,
+        0.89
+      ],
+      "triangles": 670
+    },
+    "accessories": {
+      "x": [
+        -1,
+        1
+      ],
+      "radius": [
+        0.061,
+        1.142
+      ],
+      "triangles": 7320
+    }
+  }
+}

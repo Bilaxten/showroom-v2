@@ -1,0 +1,11 @@
+Lighthouse mobile, simulated Slow 4G, local build of f217f2e, macOS (Apple M5 Pro), headless Chromium, 2026-12-19.
+Three runs, median reported (LH_RUNS=3 node scripts/lighthouse.mjs):
+
+run 1: performance 89, LCP 3.65 s, TTI 5.22 s, TBT 75 ms, 1818 kB
+run 2: performance 89, LCP 3.64 s, TTI 5.20 s, TBT 65 ms, 1818 kB
+run 3: performance 89, LCP 3.65 s, TTI 5.23 s, TBT 88 ms, 1810 kB
+
+median: performance 89, LCP 3.65 s, TTI 5.22 s, FCP 0.90 s, TBT 75 ms, 1818 kB in 25 requests
+
+The version before (c1fa09c), measured the same way on the same machine: performance 89, LCP 3.65 s.
+A single run taken while the machine was heavily loaded read 54; it is not part of this record.

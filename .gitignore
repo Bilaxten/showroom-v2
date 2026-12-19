@@ -1,0 +1,10 @@
+node_modules/
+dist/
+test-results/
+public/vendor/
+*.log
+.DS_Store
+.model-cache/
+.env
+.env.local
+.env.*.local

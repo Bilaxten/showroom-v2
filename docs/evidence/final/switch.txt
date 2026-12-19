@@ -1,0 +1,37 @@
+ok   switch: turbofan opens (default product)
+ok   switch: before any input the other product is not fetched (no request, nothing prefetched) (["products/turbofan/model.glb?v=1ea2b935"])
+ok   switch: after the first input and an idle moment the other product is prefetched (data, model, poster) (1229 ms after the input)
+ok   switch: its model was requested in the background (["products/pump-set/model.glb?v=da6eff62"])
+ok   switch: the other product is booted in a hidden peer (live model, paused) (ready 5113 ms after the first input)
+     desktop: copy ready 5113 ms after the first input
+ok   switch: the hidden peer draws no frames
+ok   switch: soft switch to the pump set: live model in <= 500 ms (184 ms)
+ok   switch: no navigation happened (same document), the address bar follows (?product=pump-set)
+ok   switch: the pump set shows, in the viewer, in English
+ok   switch: the old copy is paused behind it
+ok   switch: the pump set is live (frames drawn, parts present)
+ok   switch: the pump set is interactive (explode slider moves the parts)
+ok   switch: soft switch back to the turbofan: live model in <= 500 ms (181 ms)
+ok   switch: the turbofan is running again, the address is the default one ({"lat":181,"idle":"0","url":""})
+ok   switch: no console errors across the soft switches
+ok   switch: soft switch turbofan in the Hangar -> pump set: the pump has no hangar, it opens in its own default (Studio), shown, no stale hash ({"env":"studio","vis":0,"idle":"0","hash":""})
+ok   switch: the pump in the Factory writes env=factory to the address bar (the top page) (?product=pump-set#env=factory after 173 ms)
+ok   switch: soft switch pump in the Factory -> turbofan: the turbofan lands in its default (Studio, the Hangar is left), shown, the address has no env ({"env":"studio","vis":0,"idle":"0","url":""})
+ok   switch: no console errors across the soft switches with environments
+ok   switch: left untouched, the page fetches the other product after about 10 s (not before 8 s) (11190 ms after ready)
+     phone: copy ready 5146 ms after the first tap
+ok   switch: phone: the hidden copy is ready within 20 s of the first tap (5146 ms)
+ok   switch: reload fallback: no peer is built on a low-memory device
+ok   switch: reload fallback to the pump set: poster visible <= 500 ms (34 ms)
+ok   switch: reload fallback to the pump set: live model drawn <= 2.5 s (233 ms)
+ok   switch: the new page took the model from the cache (no network) ({"size":0,"body":1000492})
+ok   switch: the language stayed (EN)
+ok   switch: reload fallback back to the turbofan: poster visible <= 500 ms (23 ms)
+ok   switch: no console errors across the reload switches
+ok   switch: an old ?product=pump-set#lang=tr link still opens the pump set in Turkish
+ok   switch: the procedural product (no model file, no poster) still opens
+ok   switch: no console errors on the old links
+ok   switch: Data Saver: no background fetch of the other product, no peer
+ok   switch: an embed: no background fetch of the other product, no peer
+
+switch smoke: 33/33 passed

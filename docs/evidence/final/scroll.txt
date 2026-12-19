@@ -1,0 +1,65 @@
+ok   scroll: opens with the poster gone and the 3D view drawing (whole,casing,apart,together,air,end)
+ok   scroll: the text panels are real HTML in reading order
+ok   scroll: one beat per panel, rising progress values (0.00 0.18 0.41 0.64 0.82 1.00)
+ok   scroll: whole: not exploded, normal view, no flow
+ok   scroll: casing: x-ray view, not exploded
+ok   scroll: apart: fully exploded, the named parts outlined (fan,compressor_hp,turbine_lp)
+ok   scroll: together: assembled again
+ok   scroll: air: x-ray, flow running at takeoff, fan turning (regime 1.4)
+ok   scroll: closing: the two actions are there
+ok   scroll: backwards: the same states on the way back (air flow true, apart 1.00, whole 0.00)
+ok   scroll: damping: shortly after a jump the scene is on its way, not there (pe 0.195 -> 0.408)
+ok   scroll: the wheel scrolls the page, also over the canvas (945 -> 1245)
+ok   scroll: no preventDefault on wheel, touch or scroll events; no active wheel / touch listeners ([[],[]])
+ok   scroll: the canvas lets a vertical drag scroll (touch-action pan-y) (pan-y)
+ok   scroll: keyboard scrolls the page
+ok   scroll: a horizontal drag rotates a little and springs back (yaw 26 -> 0.06446302586314569)
+ok   scroll: a panel that is visible never reaches the header or the credit line
+ok   scroll: apart: a leader from each named part to its part, drawn ([{"shown":true,"line":"162.2, 162.2"},{"shown":true,"line":"145.2, 145.2"},{"shown":true,"line":"129.4, 129.4"}])
+FAIL scroll: each leader ends on a visible surface of the part it names (ray) (["fan","compressor_hp",null])
+ok   scroll: leaders are vertical from a label row above the machine; none crosses another leader or a label ([[687,324,486],[950,324,469],[1194,324,454]])
+ok   scroll: whole: no leaders
+ok   scroll: apart: the machine spans 55-66 % of the width and stays in the frame ({"l":503,"r":1383,"t":358,"b":611,"widthPct":61.1})
+ok   scroll: whole -> casing: the casing opacity falls steadily with the scroll, through held in-between states (1 1 1 1 0.925 0.925 0.573 0.573 0.209 0.209 0.12 0.12 0.12)
+ok   scroll: while the casing is partly see-through every shell has a depth twin (one layer is blended, in any order) ([9,9,9,9]/9)
+ok   scroll: idle on the whole machine: no frames are drawn (0 renders in 0.9 s)
+ok   scroll: the airflow beat animates (55 renders in 0.9 s)
+ok   scroll: TR toggle: headings, actions and the address follow
+ok   scroll: the showroom link goes to the viewer root with the language (http://127.0.0.1:58985/#lang=tr)
+ok   scroll: pump arc: whole, cutaway, apart, water, closing; phone layout (whole,cut,apart,water,end)
+ok   scroll: pump states: cutaway view, apart with the impeller outlined, water flow on (casingoff 1.00 impeller true)
+ok   scroll: phone: the machine stays fully in frame through every transition
+ok   scroll: phone: numbered dots instead of leaders (pump: the impeller is 1)
+ok   scroll: phone: a numbered dot sits on a visible surface of the impeller (ray)
+ok   scroll: phone: no sideways scroll
+ok   scroll: desktop, scrolling: the names are up for at least 70 % of the time the taken-apart panel is readable ({"frames":20,"readable":7,"shown":7,"covered":0})
+ok   scroll: phone turbofan, scrolling: the numbered dots are up for at least 70 % of the time the taken-apart panel is readable ({"frames":76,"readable":57,"shown":56,"covered":0})
+ok   scroll: phone turbofan: no visible panel overlaps the machine's screen box, at any point of a steady scroll ({"near":{"frames":76,"readable":57,"shown":56,"covered":0},"all":{"frames":387,"readable":75,"shown":75,"covered":0}})
+ok   scroll: phone pump-set, scrolling: the numbered dots are up for at least 70 % of the time the taken-apart panel is readable ({"frames":59,"readable":52,"shown":48,"covered":0})
+ok   scroll: phone pump-set: no visible panel overlaps the machine's screen box, at any point of a steady scroll ({"near":{"frames":59,"readable":52,"shown":48,"covered":0},"all":{"frames":311,"readable":78,"shown":78,"covered":0}})
+ok   scroll: poster turbofan 1440: the machine's box matches the live frame within 2 % of the viewport (live {"l":0.38680555555555557,"r":0.8979166666666667,"t":0.28444444444444444,"b":0.81} poster {"l":0.3875,"r":0.8993055555555556,"t":0.28555555555555556,"b":0.8066666666666666} max diff 0.3 %)
+ok   scroll: poster turbofan 1440: the live first frame is where the settled view is (no jump after the model swap) (first {"l":558.3999999999994,"r":1294.179484273212,"t":256.24051452068124,"b":728.9817585293584} settled {"l":558,"r":1294,"t":256,"b":729,"widthPct":51.1})
+ok   scroll: poster turbofan 820: the machine's box matches the live frame within 2 % of the viewport (live {"l":0.02926829268292683,"r":0.8804878048780488,"t":0.19915254237288135,"b":0.6483050847457628} poster {"l":0.02926829268292683,"r":0.8792682926829268,"t":0.19915254237288135,"b":0.6483050847457628} max diff 0.1 %)
+ok   scroll: poster turbofan 820: the live first frame is where the settled view is (no jump after the model swap) (first {"l":24.600000000000023,"r":722.1917609236879,"t":235.20582276699682,"b":765.5801409590564} settled {"l":25,"r":722,"t":235,"b":766,"widthPct":85.1})
+ok   scroll: poster turbofan 390: the machine's box matches the live frame within 2 % of the viewport (live {"l":0.028205128205128206,"r":0.9064102564102564,"t":0.21741706161137442,"b":0.5207345971563981} poster {"l":0.028205128205128206,"r":0.9051282051282051,"t":0.21800947867298578,"b":0.5207345971563981} max diff 0.1 %)
+ok   scroll: poster turbofan 390: the live first frame is where the settled view is (no jump after the model swap) (first {"l":11.70000000000001,"r":353.57365743904523,"t":184.14912960291167,"b":439.56577020440415} settled {"l":12,"r":354,"t":184,"b":440,"widthPct":87.7})
+ok   scroll: poster pump-set 1440: the machine's box matches the live frame within 2 % of the viewport (live {"l":0.45069444444444445,"r":0.9673611111111111,"t":0.3377777777777778,"b":0.7833333333333333} poster {"l":0.44722222222222224,"r":0.9673611111111111,"t":0.3377777777777778,"b":0.7833333333333333} max diff 0.3 %)
+ok   scroll: poster pump-set 1440: the live first frame is where the settled view is (no jump after the model swap) (first {"l":648.1987340828776,"r":1393.5999999999997,"t":304.24291115352895,"b":704.8098730490211} settled {"l":648,"r":1394,"t":304,"b":705,"widthPct":51.8})
+ok   scroll: poster pump-set 820: the machine's box matches the live frame within 2 % of the viewport (live {"l":0.1073170731707317,"r":0.9695121951219512,"t":0.25508474576271184,"b":0.588135593220339} poster {"l":0.1073170731707317,"r":0.9695121951219512,"t":0.25508474576271184,"b":0.588135593220339} max diff 0.0 %)
+ok   scroll: poster pump-set 820: the live first frame is where the settled view is (no jump after the model swap) (first {"l":87.14369963204638,"r":795.4,"t":301.6915160010793,"b":693.6854152934256} settled {"l":87,"r":795,"t":302,"b":694,"widthPct":86.4})
+ok   scroll: poster pump-set 390: the machine's box matches the live frame within 2 % of the viewport (live {"l":0.09358974358974359,"r":0.967948717948718,"t":0.2565165876777251,"b":0.47808056872037913} poster {"l":0.09358974358974359,"r":0.967948717948718,"t":0.2565165876777251,"b":0.47808056872037913} max diff 0.0 %)
+ok   scroll: poster pump-set 390: the live first frame is where the settled view is (no jump after the model swap) (first {"l":32.19211042295635,"r":378.30000000000007,"t":216.73746330142683,"b":403.31869728863813} settled {"l":32,"r":378,"t":217,"b":403,"widthPct":88.7})
+ok   scroll: reduced motion: every scroll position is a stepped state (exploded 0 or 1, no in-between) (0,1)
+ok   scroll: reduced motion: the state changes per panel, in order, and nothing spins (0,1,2,3,4,5)
+ok   scroll: reduced motion: panels are plain (full opacity, no scroll fading)
+ok   scroll: reduced motion: nothing animates on the last panel either
+ok   scroll: without WebGL: the poster stays, all panels and both actions are there, no canvas ({"canvas":false,"poster":"1","img":true,"panels":6,"h1":"High-bypass turbofan","actions":2})
+ok   scroll: embed: no scroll of its own in the iframe, no header
+ok   scroll: embed: the host script posts the progress and the story follows it (progress 0.500, accepted 2)
+ok   scroll: embed: the scene moves with the host scroll (near 0 -> 3)
+ok   scroll: embed: junk messages change nothing (wrong type, shape, range, not a number) (accepted 4 -> 4, rejected +15 of 15)
+ok   scroll: embed: a message from anyone but the parent window is ignored
+ok   scroll: embed: a valid message from the parent is accepted
+ok   scroll: embed: no frames are drawn while the iframe is off screen (0)
+ok   scroll: no console errors
+FAIL: 63/64 scroll checks (chromium)

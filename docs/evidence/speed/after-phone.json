@@ -1,0 +1,262 @@
+{
+ "cache": "vercel",
+ "runs": 2,
+ "profiles": {
+  "phone": {
+   "idle": 8000,
+   "cold": {
+    "fcp": 1224,
+    "firstPaintOf": [
+     1804,
+     "loader-name",
+     ""
+    ],
+    "posterEnd": 1818,
+    "jsEnd": 3129,
+    "boot": 3233,
+    "productJson": 1473,
+    "glbStart": 295,
+    "glbEnd": 5645,
+    "glbCached": false,
+    "glbTransfer": 667695,
+    "parseStart": 5663,
+    "parseEnd": 5922,
+    "envStart": 3469,
+    "envEnd": 3900,
+    "envChunk": 3632,
+    "envHdr": 3717,
+    "stage": 3533,
+    "model": 5944,
+    "rig": 6201,
+    "installed": 6733,
+    "compileStart": 6047,
+    "compileEnd": 6186,
+    "programs": 6,
+    "firstFrame": 7180,
+    "ready": 7182,
+    "longTasks": 2188,
+    "nReq": 18,
+    "kb": 1058
+   },
+   "warm": {
+    "fcp": 520,
+    "firstPaintOf": [
+     452,
+     "loader-name",
+     ""
+    ],
+    "posterEnd": 460,
+    "jsEnd": 432,
+    "boot": 522,
+    "productJson": 253,
+    "glbStart": 252,
+    "glbEnd": 260,
+    "glbCached": true,
+    "glbTransfer": 0,
+    "parseStart": 745,
+    "parseEnd": 780,
+    "envStart": 560,
+    "envEnd": 954,
+    "envChunk": 803,
+    "envHdr": 862,
+    "stage": 586,
+    "model": 787,
+    "rig": 1235,
+    "installed": 1358,
+    "compileStart": 802,
+    "compileEnd": 1230,
+    "programs": 6,
+    "firstFrame": 1779,
+    "ready": 1780,
+    "longTasks": 1578,
+    "nReq": 18,
+    "kb": 4
+   },
+   "coldRuns": [
+    {
+     "fcp": 1112,
+     "firstPaintOf": [
+      1804,
+      "loader-name",
+      ""
+     ],
+     "posterEnd": 1724,
+     "jsEnd": 3047,
+     "boot": 3114,
+     "productJson": 1383,
+     "glbStart": 209,
+     "glbEnd": 5551,
+     "glbCached": false,
+     "glbTransfer": 667695,
+     "parseStart": 5574,
+     "parseEnd": 5655,
+     "envStart": 3436,
+     "envEnd": 3900,
+     "envChunk": 3567,
+     "envHdr": 3697,
+     "stage": 3502,
+     "model": 5656,
+     "rig": 5843,
+     "installed": 6270,
+     "compileStart": 5694,
+     "compileEnd": 5814,
+     "programs": 6,
+     "firstFrame": 6810,
+     "ready": 6811,
+     "longTasks": 2089,
+     "nReq": 18,
+     "kb": 1058
+    },
+    {
+     "fcp": 1224,
+     "firstPaintOf": [
+      1940,
+      "loader-name",
+      ""
+     ],
+     "posterEnd": 1818,
+     "jsEnd": 3129,
+     "boot": 3233,
+     "productJson": 1473,
+     "glbStart": 295,
+     "glbEnd": 5645,
+     "glbCached": false,
+     "glbTransfer": 667695,
+     "parseStart": 5663,
+     "parseEnd": 5922,
+     "envStart": 3469,
+     "envEnd": 3896,
+     "envChunk": 3632,
+     "envHdr": 3717,
+     "stage": 3533,
+     "model": 5944,
+     "rig": 6201,
+     "installed": 6733,
+     "compileStart": 6047,
+     "compileEnd": 6186,
+     "programs": 6,
+     "firstFrame": 7180,
+     "ready": 7182,
+     "longTasks": 2188,
+     "nReq": 18,
+     "kb": 1058
+    }
+   ],
+   "warmRuns": [
+    {
+     "fcp": 452,
+     "firstPaintOf": [
+      452,
+      "loader-name",
+      ""
+     ],
+     "posterEnd": 440,
+     "jsEnd": 397,
+     "boot": 496,
+     "productJson": 217,
+     "glbStart": 214,
+     "glbEnd": 224,
+     "glbCached": true,
+     "glbTransfer": 0,
+     "parseStart": 630,
+     "parseEnd": 745,
+     "envStart": 520,
+     "envEnd": 921,
+     "envChunk": 594,
+     "envHdr": 862,
+     "stage": 544,
+     "model": 749,
+     "rig": 1235,
+     "installed": 1358,
+     "compileStart": 759,
+     "compileEnd": 1230,
+     "programs": 6,
+     "firstFrame": 1779,
+     "ready": 1780,
+     "longTasks": 1089,
+     "nReq": 18,
+     "kb": 4
+    },
+    {
+     "fcp": 520,
+     "firstPaintOf": [
+      520,
+      "loader-name",
+      ""
+     ],
+     "posterEnd": 460,
+     "jsEnd": 432,
+     "boot": 522,
+     "productJson": 253,
+     "glbStart": 252,
+     "glbEnd": 260,
+     "glbCached": true,
+     "glbTransfer": 0,
+     "parseStart": 745,
+     "parseEnd": 780,
+     "envStart": 560,
+     "envEnd": 954,
+     "envChunk": 803,
+     "envHdr": 825,
+     "stage": 586,
+     "model": 787,
+     "rig": 1074,
+     "installed": 1288,
+     "compileStart": 802,
+     "compileEnd": 1064,
+     "programs": 6,
+     "firstFrame": 1636,
+     "ready": 1637,
+     "longTasks": 1578,
+     "nReq": 18,
+     "kb": 4
+    }
+   ],
+   "switch": {
+    "noIdle": {
+     "visible": 3269,
+     "live": 15929,
+     "runs": [
+      [
+       2408,
+       5374
+      ],
+      [
+       3269,
+       15929
+      ]
+     ]
+    },
+    "afterIdle": {
+     "visible": 7656,
+     "live": 13090,
+     "runs": [
+      [
+       7656,
+       13090
+      ],
+      [
+       2372,
+       3729
+      ]
+     ]
+    },
+    "back": {
+     "visible": 9046,
+     "live": 13260,
+     "runs": [
+      [
+       9046,
+       13260
+      ],
+      [
+       1590,
+       2830
+      ]
+     ]
+    }
+   },
+   "errors": []
+  }
+ }
+}

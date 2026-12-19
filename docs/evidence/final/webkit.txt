@@ -1,0 +1,459 @@
+ok   page ready (319 ms)
+     desktop: WebGL Apple GPU, 60 fps
+ok   desktop: WebGL on the GPU (not SwiftShader), frames near display speed (Apple GPU, 60 fps)
+ok   head: title, description, og image, favicon
+ok   canvas draws triangles
+ok   intro is shown over the model
+ok   intro has ONE button, Inspect, and no tour started
+ok   intro presents the site, with the turbofan as the sample product
+ok   intro has headline and value line
+ok   loader handed over
+ok   the "Not to scale" bar is gone
+ok   the intro screen has an EN/TR switch that is visible and on top ({"x":301.625,"y":686.8125,"onTop":true,"visible":true})
+ok   intro EN/TR: the text swaps to Turkish and the controls switch follows ({"title":"Makinenizi 3B gösterin","lang":"tr","pressed":"tr","other":"tr"})
+ok   intro EN/TR: slow soft crossfade (text goes out and in over many frames, no single-frame jump) (min 0.00, frames 60, max step 0.10)
+ok   intro EN/TR: back to English
+ok   canvas is not blank
+ok   Inspect keeps the language chosen on the intro (TR) and the hash carries it ({"lang":"tr","html":"tr","explode":0,"playing":true,"view":"normal","airflow":false,"tour":"idle","panel":true,"sheet":false,"offTarget":1.1102230246251565e-16,"offDir":2.0014830212433605e-16})
+ok   Inspect opens the start state: explode 0, motion playing, Normal view, airflow off, tour off, parts panel open ({"lang":"tr","html":"tr","explode":0,"playing":true,"view":"normal","airflow":false,"tour":"idle","panel":true,"sheet":false,"offTarget":1.1102230246251565e-16,"offDir":2.0014830212433605e-16})
+ok   Inspect glides to the authored default pose in one move (monotonic distance, ends on the pose) (32.67 -> 23.01, 76 fr, off 0.000 / 0.000)
+ok   accent line tone is dark green #2a8c5a (rgb 42,140,90), fill tone #145234, not blue or orange; an active tool underline uses the line tone ({"rgb":"rgb(42, 140, 90)","u":"rgb(42, 140, 90)","fill":"rgb(20, 82, 52)"})
+ok   About EN performance row says "simulated phone", not "phone proxy"
+ok   Inspect: free mode, controls visible, tour not started
+ok   free mode, controls visible
+ok   assembled model fits the free area ({"l":422.377688671144,"r":1188.8901783368335,"t":206.88216926054054,"b":701.6824313314361})
+ok   six hotspots on the air path, all buttons (fan,bypass,compressor,combustor,turbine,exhaust)
+ok   every part and animation node of the turbofan exists
+ok   two spools: LP parts turn at 8, HP parts at 14, nothing else spins (fan:8 spinner:8 shafts:8 turbine_lp:8 compressor_ip:8 compressor_hp:14 turbine_hp:14)
+ok   no three-spool claim in the texts
+ok   six categories in airflow order, every part has one
+ok   model parts are in the right groups
+ok   hotspot opens with a title and text
+ok   callout stays inside the viewport ({"l":1068,"t":84,"r":1408,"b":349.6875,"under":0,"leader":true})
+ok   no dot shows through the open callout (0 dots)
+ok   leader line is drawn
+ok   hash holds hotspot
+ok   Esc closes hotspot
+ok   credit: "Roll Royce Trent XWB Engine" by hakai315 · CC BY 4.0 as one small corner line outside the title block, title and licence linked ({"text":"\"Roll Royce Trent XWB Engine\" by hakai315 · CC BY 4.0","links":["https://sketchfab.com/3d-models/roll-royce-trent-xwb-engine-f9bf20b45f64400a98d2d5ec7ec2bfce","https://creativecommons.org/licenses/by/4.0/"],"inFooter":false,"top":false,"corner":true})
+ok   the credit footer under the controls bar is gone
+ok   no specifications panel, tab or strings
+ok   Help & about is one header button (About is the menu's first item, no header About), not in the controls bar
+ok   controls: a hairline separates the Tour button from EN/TR
+ok   controls: one three-way view control (Normal, X-ray, Cutaway), no separate x-ray or casing buttons
+ok   one Tour button; play/pause is plain
+ok   bundled display and mono faces load (Turkish glyphs included) ({"d":true,"m":true,"tr":true})
+ok   explode slider moves parts
+ok   at 60 % no part fills the screen (fill 0.71)
+ok   at 60 % the whole model is still in view ({"l":585.6025313811638,"r":1075.7124238584768,"t":262.4840941950209,"b":700.7200892049509})
+ok   at 100 % no part fills the screen (fill 0.72)
+ok   view button: Full -> X-ray makes the nacelle and casings see-through
+ok   V cycles X-ray -> Casing off
+ok   V cycles Casing off -> Full
+ok   R (Reset) returns to the Inspect start state: Normal view, explode 0, animation playing, nothing open ({"mode":"normal","explode":0,"playing":true,"open":null})
+ok   E explodes and assembles (1.00 -> 0.00)
+ok   explode all / assemble start moving within 2 frames of the press, the camera follows in one direction and stops with the parts ({"xo":{"startFrames":1,"startMs":29,"flips":0,"after":true,"h0":513.2192399754604,"h1":448.0685860843866},"xc":{"startFrames":1,"startMs":26,"flips":0,"after":true,"h0":448.0685860843866,"h1":513.2192399754604}})
+ok   after assembling the model is as large on screen as before the explode (within 2 %) (513 -> 448 -> 513 px)
+ok   explode button: beside the slider, plays 0 -> 100 % (label turns to Assemble) and back to 0 ({"geo":{"sameRow":true,"right":true,"label":"Explode all"},"mid":{"e":0.05333333333333334,"pressed":"true","label":"Assemble"},"full":1,"sl":100,"zero":0})
+ok   Space plays the part animation
+ok   fan and spools spin about the engine axis without wobble ([{"id":"fan","rx":-2.3454824574367077,"off":0},{"id":"compressor_hp","rx":2.178591006665372,"off":0},{"id":"turbine_lp","rx":-2.3454824574367077,"off":0}])
+ok   while the fan and spools spin, hotspot dots stay put (< 1 px) (drift 0.00 px, fan angles 9)
+ok   the turbine dot still follows its part in the exploded view (dx 5.20)
+ok   casing off fades out instead of snapping (0.12 0.12 0.12 0.11 0.08 0.04)
+ok   casing off hides every outer casing group and keeps all other parts ({"casing":9,"casingHidden":9,"other":43,"otherHidden":0,"loose":1})
+ok   the combustor casing stays visible with the casing off
+ok   casing off hides exactly the inlet cowl and aft nacelle
+ok   combustor reads as a chamber: warm shell at about 0.42, fuel rings solid, core casings 0.2 ({"o":0.42,"r":0.6938717612856897,"b":0.2541520943200296,"ring":1,"core":0.2})
+ok   view control reads Cutaway
+ok   the cycle ends at Normal again: all casings back, label Normal ({"casing":9,"casingHidden":0,"other":43,"otherHidden":0,"loose":1,"mode":"normal"})
+ok   parts list has six numbered categories 01..06 (01,02,03,04,05,06)
+ok   sub-items are collapsed until their category opens
+ok   every category with sub-items has a boxed disclosure (aria-expanded, no count); a leaf category (Exhaust) has none ([{"exp":"true","ctl":true,"box":true,"digits":false},{"exp":"false","ctl":true,"box":true,"digits":false},{"exp":"false","ctl":true,"box":true,"digits":false},{"exp":"false","ctl":true,"box":true,"digits":false},{"exp":"false","ctl":true,"box":true,"digits":false},null])
+ok   the disclosure opens from the keyboard and reports it (aria-expanded true)
+ok   expanding the compressor category lists its sub-items (Low-pressure compressor (booster) | High-pressure compressor | Compressor casing | Pipes and fittings)
+ok   hovering a sub-item highlights that sub-part
+ok   leaving the sub-item removes the highlight
+ok   clicking a sub-item focuses it (pressed, framed, its group card stays open, other pins step aside)
+ok   clicking a category opens its information point
+ok   hovering the model highlights that part, lights its parts-list row and shows its name ({"part":"exhaust_cone","rows":["06Exhaust"],"em":0.55,"label":"Exhaust cone","on":true,"lit":1,"tw":false,"mode":"free","now":"exhaust_cone","el":"CANVAS","pick":"exhaust_cone"})
+ok   highlight is calm: no colour fill, a lift and a thin translucent outline on the hovered part, the others dimmed a bit (hover is the soft 55 % form) ({"lit":{"dim":1,"lift":0.55,"outline":true,"emissive":0,"outlinePx":2,"outlineAlpha":0.85,"order":2,"outlineOrder":1},"other":{"dim":0.725,"lift":0,"outline":false,"emissive":0,"outlinePx":2,"outlineAlpha":0.85,"order":2,"outlineOrder":1},"em":1,"emOther":1})
+ok   draw order: outlines before the see-through parts, inner casings before the outer shells, airflow last
+ok   clicking a highlighted part on the model opens its category (same as its list row) (want exhaust, got exhaust)
+ok   hovering empty space clears the highlight, the row and the label ({"part":null,"lit":0,"on":false})
+ok   hover picking never stalls a frame (no worse than 1.5x the idle worst frame, 50 ms floor) and one pick is under 25 ms (worst frame 25 ms (idle 25 ms), worst pick 6.0 ms)
+ok   with the casing off the removed casings are not picked, the core is (fan,ogv,combustor,spinner,shafts,compressor_case,compressor_ip,accessories,exhaust_cone,turbine_lp,compressor_hp)
+ok   right-drag pans the target, clamped to the model bounds (4.1,-0.1,-0.0 -> -4.1,-3.0,3.0)
+ok   shift + left drag pans too (0.1,-0.9,1.2)
+ok   Reset view returns the target to the home view (0.62,-0.50,0.58 vs home 0.62,-0.50,0.58)
+ok   desktop 1440x900: every focus is one smooth move (distance monotonic, ends where it should)
+ok   desktop 1440x900: compressor focus by hotspot is one smooth move (end 9.59, path 23.0 22.7 21.3 19.2 17.6 16.0 14.3 12.8 11.5 10.6 10.0 9.7 9.6 9.6)
+ok   desktop 1440x900: compressor focus by parts-list row is one smooth move (end 4.67, path 23.0 22.9 22.6 21.7 20.4 18.7 16.6 14.4 12.1 9.9 8.1 6.6 5.5 4.9 4.7 4.7 4.7)
+ok   desktop 1440x900: compressor focus by tour step is one smooth move (end 6.85, path 23.0 22.9 22.6 22.0 20.9 19.4 17.6 15.7 13.7 11.7 10.0 8.7 7.7 7.1 6.9 6.9 6.9)
+ok   desktop 1440x900: compressor focus by double-click on the part is one smooth move (end 28.60, path 23.0 23.0 23.2 23.4 23.8 24.4 25.0 25.8 26.5 27.1 27.7 28.1 28.4 28.6 28.6 28.6)
+ok   desktop 1440x900: exhaust focus by hotspot is one smooth move (end 18.98, path 23.0 23.0 22.9 22.7 22.5 22.1 21.7 21.2 20.7 20.2 19.8 19.4 19.2 19.0 19.0 19.0 19.0)
+ok   desktop 1440x900: exhaust focus by parts-list row is one smooth move (end 18.98, path 23.0 23.0 22.9 22.6 22.3 21.9 21.5 21.0 20.5 20.0 19.6 19.3 19.1 19.0 19.0 19.0 19.0)
+ok   desktop 1440x900: exhaust focus by tour step is one smooth move (end 13.57, path 23.0 22.9 22.7 22.2 21.5 20.5 19.5 18.3 17.1 16.0 15.1 14.4 13.9 13.7 13.6 13.6 13.6)
+ok   desktop 1440x900: exhaust focus by double-click on the part is one smooth move (end 26.86, path 23.0 23.1 23.2 23.6 24.2 24.8 25.5 26.1 26.5 26.8 26.9 26.9 26.9)
+ok   desktop 1440x900: callout sits in free space (overlap < 15 % where it exists), inside the viewport, clear of header and controls, 2 sentences ([{"id":"fan","over":0,"freeFits":false,"inside":true,"clear":true,"sentences":2},{"id":"compressor","over":1,"freeFits":false,"inside":true,"clear":true,"sentences":2},{"id":"turbine","over":0.29,"freeFits":false,"inside":true,"clear":true,"sentences":1},{"id":"exhaust","over":0,"freeFits":false,"inside":true,"clear":true,"sentences":2}])
+ok   desktop 1024x768: callout sits in free space (overlap < 15 % where it exists), inside the viewport, clear of header and controls, 2 sentences ([{"id":"fan","over":0,"freeFits":false,"inside":true,"clear":true,"sentences":2},{"id":"compressor","over":1,"freeFits":false,"inside":true,"clear":true,"sentences":2},{"id":"turbine","over":0.15,"freeFits":false,"inside":true,"clear":true,"sentences":1},{"id":"exhaust","over":0,"freeFits":false,"inside":true,"clear":true,"sentences":2}])
+ok   ? opens the help: Mouse and Touch only, no Controls list, no keyboard shortcuts (mouse,touch)
+ok   opening About closes the popover
+ok   About: four sections 01-04 (what, performance, built with, credits), the performance list ends before the live heap row, no notes ({"abNums":["01","02","03","04"],"abPerf":{"rows":9,"heap":false,"notes":0}})
+ok   About credits: the source is a real hyperlink, with author, licence link and the modified note; no "not provided" ([{"t":"\"Roll Royce Trent XWB Engine\"","h":"https://sketchfab.com/3d-models/roll-royce-trent-xwb-engine-f9bf20b45f64400a98d2d5ec7ec2bfce"},{"t":"CC BY 4.0","h":"https://creativecommons.org/licenses/by/4.0/"},{"t":"\"Construction Worker\"","h":"https://sketchfab.com/3d-models/construction-worker-9075b0deb11b40bca7f5ce8a8e7b63cb"},{"t":"CC BY 4.0","h":"http://creativecommons.org/licenses/by/4.0/"},{"t":"About this product","h":"http://127.0.0.1:60377/overview/#lang=en"}])
+ok   Esc closes About and focus returns to Help & about (the menu About lives in)
+ok   collapsing the parts panel glides the model: no 4-frame stretch beats the ease (1.6x its peak speed per animation ms), no single jump (peak step 0.378 px/ms, ease peak 0.341, total -154 px over 213 frames, inset 1->0)
+ok   parts panel collapses
+ok   desktop: a real click on TR switches the language ({"x":1371,"y":844,"clipped":false,"onTop":true,"l":"tr","p":"tr"})
+ok   desktop: a real click on EN switches the language ({"x":1327,"y":844,"clipped":false,"onTop":true,"l":"en","p":"en"})
+ok   TR parts list: every sub-item has a Turkish name, six categories (Burun konisi | Fan | Çıkış kılavuz kanatları | Hava girişi kaportası | Fan kaportası | Alçak basınç kompresörü (booster) | Yüksek basınç kompresörü | Kompresör gövdesi | Borular ve bağlantılar | Yanma odası gövdesi | Yakıt manifoldu | Yüksek basınç türbini | Alçak basınç türbini | Türbin gövdesi | Miller)
+ok   TR UI spells turbofan, never türbofan
+ok   TR switches language
+ok   About is translated
+ok   TR header credit reads "Roll Royce Trent XWB Engine" — hakai315 · CC BY 4.0
+ok   inspect does not start a tour
+ok   tour start: the housing fades back in over ~0.6 s (not the 0.25 s of the view button) (370 ms from 3% to 97%)
+ok   the Tour button keeps its label while touring and shows as active (no "Reset tour")
+ok   tour starts at 1 of 6
+ok   tour hides the side panels
+ok   arrow key goes to 2 of 6
+ok   step 5 (turbine) is exploded with the casing off, spool colours and normal speed
+ok   exploded tour step keeps every part out of the lens ({"fill":1.0662790889093998,"rect":{"l":-943.0858741767769,"r":1486.4445378546034,"t":-0.8439809294000344,"b":1062.0440917373746}})
+ok   tour step 5 -> 6 (exploded turbine to exhaust) is one smooth camera move (end 13.57, path 12.4 12.4 12.4 12.5 12.6 12.8 12.9 13.1 13.3 13.4 13.5 13.6 13.6 13.6 13.6)
+ok   Play/Pause is untouched while touring (plain play)
+ok   arrow left goes back to the combustor step, 4 of 6
+ok   dragging pauses the tour into free mode
+ok   resume is offered in the tour popup, the Play button does not turn into Resume
+ok   resume continues at 4 of 6
+ok   one tour bar: previous, "n of 6 · name", next, End; no Reset tour
+ok   the Tour button ends a running tour
+ok   Esc ends the tour and reassembles
+ok   deep link restores state and skips the intro ({"h":"combustor","e":0.4,"l":"tr","m":"free"})
+ok   #view=casingoff opens with the casing removed ({"v":"casingoff","m":"free","c":{"casing":9,"casingHidden":9,"other":43,"otherHidden":0,"loose":1}})
+ok   #airflow=1 opens in free mode with the airflow layer on, loaded lazily, legend shown ({"on":true,"loaded":true,"lines":138,"haze":true,"weak":false,"frameMs":16.58326657468142,"cpuMs":0.009107651240917903,"share":1,"stage":0,"legendVisible":true})
+ok   airflow draws flow lines from the data and starts the motion (138 lines)
+ok   airflow costs well under 1 ms of main-thread time per frame (0.009 ms)
+ok   legend has two swatches, cool air and hot gas (Cool air Hot gas)
+ok   nacelle is a metallic finish
+ok   blade materials are double sided (fan not sparse with the casing off)
+ok   the flow lines move while the fan turns
+ok   pausing the motion stops the lines (moving 0.378, paused 0.000)
+ok   A toggles the airflow off (legend gone, button released)
+ok   the hash drops airflow when it is off (off is the default)
+ok   A turns it on again and the hash holds airflow=1
+ok   airflow works with casing off
+ok   airflow works with x-ray
+ok   reduced motion: airflow shows, no heat haze, lines do not travel
+ok   exhaust close-up: plume drawn, heat haze on a capable GPU or taken away by the frame guard ({"on":true,"loaded":true,"lines":138,"haze":true,"weak":false,"frameMs":18.871915693412202,"cpuMs":0.0005643745219717205,"share":1,"stage":0,"legendVisible":true})
+ok   tour step 1 turns the airflow on
+ok   bypass step highlights the bypass lines (core dimmed)
+ok   ending the tour gives the airflow back the way it was (off: the default after Inspect)
+ok   intro (first frame) has not loaded the airflow layer
+ok   Inspect opens the viewer in Normal with the airflow off and not shown (airflow.default; the layer may be warmed up hidden)
+ok   #airflow=0 opens with the airflow off
+ok   1440 px EN: explode slider is at least 200 px and nothing overflows the bar ({"slider":336.96875,"langR":1391,"barR":1408,"barL":32,"tools":true})
+ok   1440 px TR: explode slider is at least 200 px and nothing overflows the bar ({"slider":356.109375,"langR":1391,"barR":1408,"barL":32,"tools":true})
+ok   1920 px EN: explode slider is at least 200 px and nothing overflows the bar ({"slider":274,"langR":1703,"barR":1720,"barL":200,"tools":true})
+ok   1920 px TR: explode slider is at least 200 px and nothing overflows the bar ({"slider":301.9375,"langR":1703,"barR":1720,"barL":200,"tools":true})
+ok   1280 px EN: explode slider is at least 200 px and nothing overflows the bar ({"slider":295.15625,"langR":1235,"barR":1248,"barL":32,"tools":true})
+ok   1280 px TR: explode slider is at least 200 px and nothing overflows the bar ({"slider":314.296875,"langR":1235,"barR":1248,"barL":32,"tools":true})
+ok   story: nothing starts by itself
+ok   story: a one-line invitation shows after Inspect
+ok   story: the invitation disappears on the first interaction
+ok   dock: Engine button opens the regime + section row (no floating card)
+ok   dock: G opens the engine row inside the control bar
+ok   regimes: Idle / Cruise / Takeoff in a segmented control, Cruise active (the factor-1 state) ({"regimes":["Idle","Cruise","Takeoff"],"section":true,"pressed":"cruise"})
+ok   regimes: the fan factor follows Takeoff > Cruise > Idle and settles (no jump: a value in between after 250 ms) ({"takeoff":{"fan":1.4,"heat":0.85,"mid":1.2248111478656019},"idle":{"fan":0.30414650354060385,"heat":0.12275177053149165,"mid":0.8022336545856461},"cruise":{"fan":0.9974078171042108,"heat":0.39896653862868775,"mid":0.6830004552844324}})
+ok   airflow speed scales with the regime: idle < cruise < takeoff, takeoff at least 2.5x the old 1.6 factor ({"idle":{"mid":1.5377518098313507,"flow":0.30009742610916496},"cruise":{"mid":0.601728216039443,"flow":1.4999606947491075},"takeoff":{"mid":2.167974508098561,"flow":4.19991453756493}})
+ok   airflow speed ramps into takeoff (no jump: below the target 350 ms after the switch) ({"mid":2.167974508098561,"flow":4.19991453756493})
+ok   regimes: the hot-section tint rises with the regime ({"takeoff":{"fan":1.4,"heat":0.85,"mid":1.2248111478656019},"idle":{"fan":0.30414650354060385,"heat":0.12275177053149165,"mid":0.8022336545856461},"cruise":{"fan":0.9974078171042108,"heat":0.39896653862868775,"mid":0.6830004552844324}})
+ok   regimes: no figures shown (labels only)
+ok   section: the slider moves a clipping plane through the model and shows the cut ({"t":0.55,"d":1.2420365427645044,"calls":215,"hash":"#section=55","out":"55%"})
+ok   section: cut faces are drawn (the cap meshes switch on) (53 caps, calls 106 -> 215)
+ok   section: kept in the URL hash (#section=55)
+ok   section: works together with cowls off, explode and the airflow layer ({"t":0.55,"ex":0.5,"vm":"casingoff","af":true,"tri":968766})
+ok   section: back to 0 removes the cut
+ok   guided tour: no separate Story button in the header or the bar
+ok   guided tour: the Tour button opens the story chapter on beat 1 of 6 in the one tour bar, with a caption ({"active":true,"mode":"tour","count":"1 of 6","name":"How thrust is made","caption":"A large fan draws air into the engine.","bars":1,"cards":0,"barShown":true,"pressed":"true","hash":"#airflow=1&tour=0"})
+ok   guided tour: no second player card, no Reset tour
+ok   guided tour: Next goes to beat 2
+ok   guided tour: Space pauses the timeline
+ok   guided tour: the arrow keys step the beats up to 6 of 6 (6 of 6)
+ok   guided tour: Left arrow goes back
+ok   guided tour: caption, counter and controls follow the language (TR) ({"cap":"Türbinler sıcak gazdan enerji alır. İki mil bu enerjiyi öne taşıyarak fanı ve kompresörü döndürür.","count":"5 / 6","btn":"Bitir (Esc)"})
+ok   guided tour: Next after the last beat goes on to part 1 of 6 (Fan) in the same bar ({"story":false,"tour":"active","count":"1 of 6","name":"Fan","hash":"#hotspot=fan&airflow=1&tour=1"})
+ok   guided tour: Prev from part 1 returns to the story chapter
+ok   guided tour: Esc ends it at once (free mode, assembled, no cut, the button released) ({"active":false,"tour":"idle","mode":"free","ex":0,"vm":"normal","regime":"takeoff","section":0,"pressed":"false"})
+ok   guided tour: ending it restores the view mode and the regime the visitor had ({"vm":"xray","regime":"takeoff"})
+ok   guided tour: any drag on the model ends the story chapter
+ok   guided tour: End ends it
+ok   guided tour: the Tour button (shown as active) ends it
+ok   guided tour: #tour=0 opens the story chapter
+ok   section: #section=40 restores the cut and opens the viewer ({"s":0.4,"mode":"free"})
+ok   poster: the still (desktop) fills the loader and is visible before the canvas has drawn, with a progress bar ({"src":"desktop.webp","w":1280,"vis":true,"state":"loading","live":false,"bar":true})
+ok   poster: when the live canvas is ready the loader (poster) fades out and stops catching clicks ({"op":"0","none":true})
+ok   poster: four webp stills (desktop, portrait, phone, embed), each under 60 kB ({"desktop":10306,"portrait":20630,"phone":15254,"embed":30214})
+ok   poster: the right still per aspect (phone, portrait tablet, embed); a deep link to a view has none ({"phone":"phone.webp","tab":"portrait.webp","emb":"embed.webp","deep":null})
+ok   share: one Share button in the header opens a popover with Copy link and Save PNG (no system sheet on a mouse device); the old Save PNG button is gone ({"labels":["Copy link to this view","Save PNG","Embed on your site"],"png":false,"native":false})
+ok   share: the QR code of the view link renders (square SVG with its modules, labelled; the page still has one canvas) ({"w":135,"h":135,"modules":33,"dLen":2259,"label":"QR code of this view","shown":"1","canvases":1})
+ok   share: Esc closes the popover, and so does a press outside it ({"closedEsc":true,"closedOut":true})
+ok   share: "Copy link to this view" copies the address with the view state, shows "Copied" and closes the popover ({"clip":"","toast":"Copied"})
+ok   share: Turkish strings (Paylaş, link, PNG kaydet) ({"btn":"Paylaş","copy":"Bu görünümün linkini kopyala","png":"PNG kaydet","card":"Paylaş"})
+ok   share: on a phone the system share sheet is the first entry, every target is 44 px, the sheet stays in view ({"inView":true,"items":[{"id":"share-native","h":52},{"id":"share-copy","h":52},{"id":"share-png","h":52},{"id":"share-embed","h":52}]})
+ok   share: the system share sheet gets the view link ({"title":"Interactive 3D showcase | Sample product: High-bypass turbofan","url":"http://127.0.0.1:60377/"})
+ok   isolation: selecting a part fades the others to a ghost (about 22 %) and lifts the selected part towards the camera ({"combustor_case":{"factor":1,"lift":0.3607108616247864,"shown":0.41999999999999993,"visible":true},"combustor":{"factor":0.22,"lift":0,"shown":0.22,"visible":true},"fan":{"factor":0.22,"lift":0,"shown":0,"visible":false},"compressor_hp":{"factor":0.22,"lift":0,"shown":0.22,"visible":true},"turbine_lp":{"factor":0.22,"lift":0,"shown":0.22,"visible":true}})
+ok   isolation: ghosted parts stay in the scene and pickable (a click on one selects it) ({"pick":39,"all":53})
+ok   isolation: closing the card restores every part (ghost factor 1, no lift) within 0.9 s ({"fan":{"factor":1,"lift":0,"shown":0,"visible":false},"compressor_hp":{"factor":1,"lift":0,"shown":1,"visible":true},"combustor_case":{"factor":1,"lift":0,"shown":0.41999999999999993,"visible":true}})
+ok   camera: every move lasts 0.8 to 1.6 s from the table, scaled by distance (the three moves differ) ({"m1":{"seconds":1.5,"ms":1420,"reach":1},"m2":{"seconds":1.4516868203845366,"ms":1448,"reach":0.9309811719779094},"m3":{"seconds":0.9932590949959237,"ms":991,"reach":0.2760844214227481}})
+ok   camera: the tour glides within the upper end of the table (1.2 to 1.6 s) ({"seconds":1.596875002453646,"ms":1541,"reach":0.9921875061341145})
+ok   lighting: x-ray dims the ambient and lifts the rim, exploded lifts the rim; normal returns to the base ({"n0":{"env":1,"rim":0.55,"key":1.05},"x":{"env":0.6612572736636042,"rim":1.0431695574603412,"key":0.9244659308282769},"e":{"env":0.9987473755630581,"rim":0.9353999962817607,"key":0.9972299299655428},"n1":{"env":1,"rim":0.5512380513066416,"key":1.0498311748218216}})
+ok   isolation: reduced motion ghosts the others at once and does not lift the selected part ({"fan":{"factor":0.22,"lift":0,"shown":0,"visible":false},"sel":{"factor":1,"lift":0,"shown":0.41999999999999993,"visible":true}})
+ok   fit EN: no visible control has clipped or ellipsised label text (360, 390, 820, 1280 px)
+ok   fit EN: the title has at most two lines and no word is broken (anywhere), and a short option label never wraps ({"titles":[[360,"High-bypass turbofan",1],[390,"High-bypass turbofan",1],[820,"High-bypass turbofan",1],[1280,"High-bypass turbofan",1]],"broken":[],"wrapped":[]})
+ok   fit EN: no button that should have a text label is empty
+ok   fit EN: the credit is readable and clear of the dock (both credits in the Factory)
+ok   fit TR: no visible control has clipped or ellipsised label text (360, 390, 820, 1280 px)
+ok   fit TR: the title has at most two lines and no word is broken (anywhere), and a short option label never wraps ({"titles":[[360,"Yüksek bypass oranlı turbofan",2],[390,"Yüksek bypass oranlı turbofan",2],[820,"Yüksek bypass oranlı turbofan",1],[1280,"Yüksek bypass oranlı turbofan",1]],"broken":[],"wrapped":[]})
+ok   fit TR: no button that should have a text label is empty
+ok   fit TR: the credit is readable and clear of the dock (both credits in the Factory)
+     mobile: WebGL Apple GPU, 60 fps
+ok   mobile: WebGL on the GPU (not SwiftShader), frames near display speed (Apple GPU, 60 fps)
+ok   mobile canvas not blank
+ok   mobile intro shows the single Inspect button
+ok   intro model sits above the text ({"l":32.151892383250086,"t":78.9112114628244,"r":342.24841259803696,"b":330.7058614022419})
+ok   mobile Inspect opens the start state (Normal, playing, airflow off) with the model in view ({"explode":0,"playing":true,"view":"normal","airflow":false,"tour":"idle","r":{"l":19.499999999999975,"t":271.5857733593826,"r":348.71738960715487,"b":520.1522492051345}})
+ok   mobile Inspect keeps the parts sheet closed
+ok   mobile: the Tour button opens the guided tour in the one tour bar (story chapter first, "1 of 6")
+ok   mobile tour opens the sheet on Info
+ok   mobile tour step keeps its information point above the sheet ({"dot":{"x":226,"y":249.70000457763672},"i":{"top":68,"right":0,"bottom":353,"left":0}})
+ok   ending the tour returns to free mode
+ok   mobile at 60 %: nothing fills the screen, model in view ({"fill":0.30453116166342575,"r":{"l":2.8532867671267987,"t":297.1224897021484,"r":332.4456038810418,"b":497.6512332116193}})
+ok   mobile: casing off button hides the casing
+ok   mobile: the Airflow button turns the layer on, haze off and fewer lines on a coarse-pointer device ({"on":true,"loaded":true,"lines":69,"haze":false,"weak":true,"frameMs":16.594677883332928,"cpuMs":0.036929141531158026,"share":0.5,"stage":0,"legendVisible":true})
+ok   mobile: the language switch lives in the More group (not squeezed into the dock row), no overflow ({"inMore":true,"over":false})
+ok   mobile: a real tap on TR switches the language ({"x":284.5,"y":572,"clipped":false,"onTop":true,"l":"tr","p":"tr"})
+ok   mobile: a real tap on EN switches the language ({"x":105.5,"y":572,"clipped":false,"onTop":true,"l":"en","p":"en"})
+ok   mobile sheet has Parts and Info tabs only (no Specs; Configure shows only for a configurable product)
+ok   tab opens the sheet
+ok   dragging the sheet down closes it
+ok   a short flick up opens the sheet
+ok   mobile parts tab: a category expands into sub-items
+ok   part list opens the info point on the Info tab
+ok   mobile 390x844: every hotspot focus is one smooth move
+ok   mobile 390x844: compressor focus by hotspot is one smooth move (end 17.24, path 32.9 32.8 32.5 31.7 30.6 29.0 27.1 25.1 23.1 21.2 19.7 18.5 17.7 17.3 17.2 17.2)
+ok   mobile 390x844: compressor focus by parts-list row is one smooth move (end 8.26, path 32.9 32.8 32.4 31.5 29.9 27.7 25.1 22.1 19.0 16.1 13.4 11.2 9.7 8.7 8.3 8.3 8.3)
+ok   mobile 390x844: compressor focus by tour step is one smooth move (end 17.24, path 32.9 32.8 32.4 31.7 30.6 29.1 27.3 25.4 23.4 21.6 20.0 18.8 17.9 17.4 17.3 17.2 17.2)
+ok   mobile 390x844: compressor focus by double-tap on the part is one smooth move (end 78.11, path 32.9 33.0 33.2 34.3 36.4 39.7 44.0 49.0 54.6 60.3 65.5 70.1 73.7 76.2 77.6 78.1 78.1 78.1)
+ok   mobile 390x844: exhaust focus by hotspot is one smooth move (end 34.14, path 32.9 32.9 32.9 33.0 33.1 33.2 33.3 33.5 33.6 33.8 33.9 34.0 34.1 34.1 34.1 34.1 34.1)
+ok   mobile 390x844: exhaust focus by parts-list row is one smooth move (end 34.14, path 32.9 32.9 32.9 33.0 33.1 33.2 33.3 33.5 33.6 33.8 33.9 34.0 34.1 34.1 34.1 34.1 34.1)
+ok   mobile 390x844: exhaust focus by tour step is one smooth move (end 34.14, path 32.9 32.9 32.9 33.0 33.1 33.2 33.3 33.5 33.6 33.8 33.9 34.0 34.1 34.1 34.1 34.1 34.1)
+ok   mobile 390x844: exhaust focus by double-tap on the part is one smooth move (end 73.37, path 32.9 32.9 33.3 34.5 36.8 40.2 44.5 49.5 54.8 60.0 64.5 68.3 71.0 72.6 73.3 73.4 73.4)
+ok   mobile has no horizontal overflow
+ok   content: tr-TR browser, address "(none)" opens in tr (tr)
+ok   content: en-US browser, address "(none)" opens in en (en)
+ok   content: tr-TR browser, address "#lang=en" opens in en (en)
+ok   content: TR dimension values use Turkish separators (4,483 m, not 4.483 m) (["4,483 m · 176,5 in","3,00 m · 118 in"])
+ok   content: TR thrust reads 374,5 kN (84.200 lbf) (["374,5 kN (84.200 lbf)"])
+ok   content: About times in Turkish use sn throughout, with a decimal comma (["yaklaşık 1,9 sn","yaklaşık 3,0 sn","0,2 sn"])
+ok   content: the request-info note is customer-facing (no demo, no file names) in EN and TR (Request a quote
+
+In your own product this button opens your sales form or an e-mail to your team, filled in with this:
+
+Product
+High-bypass turbofan
+Part
+Exhaust
+View link
+http://127.0.0.1:60377/#hotspot=exhaust | Teklif iste
+
+Kendi ürününüzde bu düğme, şu bilgilerle doldurulmuş teklif formunuzu ya da bir e-posta taslağı açar:
+
+Ürün
+Yüksek bypass oranlı turbofan
+Parça
+Egzoz
+Görünüm linki
+http://127.0.0.1:60377/#hotspot=exhaust&lang=tr)
+ok   content: EN thrust reads 374.5 kN (84,200 lbf) (["374.5 kN (84,200 lbf)"])
+ok   content: "Fan blades" appears once on the fan card (["Fan blades","Fan diameter"])
+ok   content: IP / HP are explained on first use (IP = intermediate-pressure, HP = high-pressure)
+ok   content: About shows the initial JavaScript size of this build (245.7 kB vs 245.7)
+ok   content: About model geometry is counted from the loaded model (267,201 triangles, 53 meshes vs 267201)
+ok   content: About times use the unit of the language (EN s) (["about 1.9 s","about 3.0 s","0.2 s"])
+ok   content: About explains (tooltip on the drawn-triangles row) why the per-frame count is higher than the model (The per-frame count is higher than the model's own triangles: see-through casings, part outlines and the shadow pass draw some parts more than once.)
+ok   content: the story invitation names the real length (Take the guided tour: how thrust is made in 53 seconds, then each part (53 s))
+ok   content: the hub ball ring is shown assembled and gone when exploded ({"asm":{"visible":true,"opacity":1},"exp":{"visible":false,"opacity":0}})
+ok   content: the saved PNG carries the CC BY credit line in its bottom-left corner ({"bright":1474,"w":1440,"h":900})
+ok   content: without WebGL the spinner and progress bar are gone and a message with a next step shows ({"ring":false,"bar":false,"title":"3B görünüm başlatılamadı","msg":"Bu tarayıcıda WebGL kullanılamıyor.","hint":"Başka bir tarayıcı deneyin ya da bu tarayıcının ayarlarından donanım hızlandırmayı açıp sayfayı yenileyin.","img":true,"state":"error"})
+ok   dims: product.json carries length and fan diameter, each with an official source URL and a quoted passage ([["length",{"n":4.483,"dp":3,"unit":"m","alt":{"n":176.5,"dp":1,"unit":"in"}}],["fan",{"n":3,"dp":2,"unit":"m","alt":{"n":118,"unit":"in"}}]])
+ok   dims: off by default, a labelled toggle in the main bar (not in the engine row), no hash param ({"off":{"hidden":true,"pressed":"false","label":"Dimensions","hash":""},"home":{"inEngineRow":false,"inBar":true}})
+ok   dims: the toggle shows two dimension lines with the real values, units and a source caption ({"vis":true,"pressed":"true","hash":"#dims=1","cap":"Real Trent XWB-84 values (Rolls-Royce / EASA), not the scale of this model. The lines span the model's matching feature. EASA type-certificate data sheet E.111 ","link":"https://www.easa.europa.eu/en/downloads/7635/en","sw":"1.25px","lines":2,"ls":["4.483 m · 176.5 in","3.00 m · 118 in"]})
+ok   dims: the state is in the URL hash (#dims=1)
+ok   dims: desktop labels sit inside the screen, clear of each other, the dots, the parts list, the bar and the caption ({"n":2,"bad":""})
+ok   dims: the lines follow the camera and the labels stay clear in the side view ({"n":2,"bad":""})
+ok   dims: hidden while exploded, back when assembled ({"ex":{"o":"hidden","c":"hidden"},"back":"visible"})
+ok   dims: TR labels, button and caption ({"btn":"Ölçüler","keys":["Toplam uzunluk","Fan çapı"],"cap":"Gerçek Trent XWB-84 değerleri (Rolls-Royce / EASA); bu modelin ölçeği değildir. Çizgiler modeldeki ilgili parçayı kapsar. EASA tip sertifikası veri sayfası E.111 "})
+ok   dims: key M switches the lines off
+ok   dims: #dims=1 opens the viewer with the lines on ({"m":"free","on":true,"p":"true"})
+ok   dims: phone: the labelled toggle is one of the five dock buttons (tap switches it off and on), labels readable, clear and inside the screen ({"dock":{"w":66.203125,"h":58,"inRow":true},"tapped":true,"pc":{"n":2,"bad":""},"shown":[true,true]})
+ok   scene: studio HDRI environment and shadow map are on ({"has":true,"cur":"studio","shadows":true,"env":true,"btn":true})
+ok   scene: environment toggle exists, default is Studio ({"has":true,"cur":"studio","shadows":true,"env":true,"btn":true})
+ok   scene: hangar fades in within 0.8 s without a pop ({"ms":713,"v":0.9902323067276246,"maxJump":0.20190200878121595})
+ok   scene: URL hash keeps env=hangar
+ok   scene: the wing and pylon hide in cowls-off
+ok   scene: the wing and pylon hide when exploded
+ok   scene: the wing and pylon return when assembled
+ok   scene: hangarWide pose is exported ({"position":[-15.4,1.3,17.2],"target":[0.8,-0.1,0]})
+ok   scene: bus event env fires once per change (["studio"])
+ok   scene: back to Studio clears the hash and the hangar
+ok   scene: H key switches the environment
+ok   scene: the W key is gone (the wing is not an environment any more)
+ok   scene: an old #env=wing link opens the hangar
+ok   embed 600x400: no overflow, the bar is inside the frame ({"s":{"sw":600,"sh":400,"iw":600,"ih":400},"bar":{"l":8,"t":324,"r":592,"b":392}})
+ok   embed 600x400: opens the viewer (no intro), no title block, no About / Help, no parts sheet
+ok   embed 600x400: the model credit line stays, and the product name is shown
+ok   embed 600x400: the default bar is explode, view, airflow, reset, tour, png (explode,tour,airflow,reset,png,view)
+ok   embed 600x400: every tool button sits inside the bar
+ok   embed 375x600: no overflow, the bar is inside the frame ({"s":{"sw":375,"sh":600,"iw":375,"ih":600},"bar":{"l":8,"t":524,"r":367,"b":592}})
+ok   embed 375x600: opens the viewer (no intro), no title block, no About / Help, no parts sheet
+ok   embed 375x600: the model credit line stays, and the product name is shown
+ok   embed 375x600: the default bar is explode, view, airflow, reset, tour, png (explode,tour,airflow,reset,png,view)
+ok   embed 375x600: every tool button sits inside the bar
+ok   embed params: lang=tr, accent=d4572a, airflow=0, and an old env=wing link opens the hangar (the wing is part of it now) ({"lang":"tr","accent":"rgb(212 87 42)","env":"hangar","airflow":false,"story":false,"bg":"rgba(0, 0, 0, 0)","bgImg":"none","rootBg":"rgba(0, 0, 0, 0)"})
+ok   embed params: bg=transparent clears the page background ({"lang":"tr","accent":"rgb(212 87 42)","env":"hangar","airflow":false,"story":false,"bg":"rgba(0, 0, 0, 0)","bgImg":"none","rootBg":"rgba(0, 0, 0, 0)"})
+ok   embed params: tools=explode,airflow shows only those two (explode,airflow)
+ok   embed params: story=1 starts the story by itself
+ok   embed: #embed=1 in the hash works (lang, view) ({"embed":"1","lang":"tr","view":"xray"})
+ok   embed: tools=about,help,lang shows About, Help and the language switch
+ok   embed params: invalid or hostile values are ignored (lang, accent, env, bg, story) and nothing is injected ({"lang":"en","accent":"","env":"studio","bg":null,"pwn":null,"injected":0,"story":false})
+ok   embed params: unknown tools fall back to the default bar (explode,tour,airflow,reset,png,view)
+ok   embed params: a three-digit hex accent works
+ok   png: the bar tool downloads a PNG named turbofan-<view>.png at the canvas resolution ({"name":"turbofan-view.png","meta":[600,400],"cv":{"w":600,"h":400},"bytes":263058})
+ok   png: the image is not blank (the model and the studio background are in it) ([62,64,65,0])
+ok   png: the P key saves too; an open information point names the file (turbofan-fan.png)
+ok   png: without png in tools the button is hidden and P does nothing
+ok   embed: tools=dims shows the Dimensions toggle in the bar (no Engine button, no regimes or section) and it works ({"st":{"dims":true,"engineBtn":false,"regimes":[]},"on":{"lines":true,"hash":"#dims=1"}})
+ok   png: a transparent embed saves a transparent background (95151 clear pixels)
+ok   configurator: Embed is an item of the Share popover (no header button of its own)
+ok   configurator: a copy-ready <iframe> snippet at 600 x 400 with the embed address (<iframe src="http://127.0.0.1:60377/?embed=1" width="600" height="400" style="border:0;max-width:100%" loading="lazy" allow="xr-spatial-tracking; fullscreen" title="3D showcase: High-bypass turbofan"></iframe>)
+ok   configurator: the live preview is the embed (chrome-light, in an iframe)
+ok   configurator: the snippet follows the choices (lang, accent, airflow, tools, background, size) (<iframe src="http://127.0.0.1:60377/?embed=1&amp;lang=tr&amp;accent=d4572a&amp;airflow=1&amp;tools=explode,view,airflow,reset,tour,story&amp;bg=transparent" width="480" height="320" style="border:0;max-width:100%" loading="lazy" allow="xr-spatial-tracking; fullscreen" title="3B vitrin: Yüksek bypass oranlı turbofan"></iframe>)
+ok   configurator: Copy puts the snippet on the clipboard and confirms (<iframe src="http://127.0.0.1:60377/?embed=1&amp;lang=tr&amp)
+ok   configurator: the pasted snippet loads the embed with its options
+ok   configurator: Esc closes it
+ok   configurator: Turkish strings (item, title, Copy)
+ok   png: Save PNG in the Share popover of the normal page saves a view too (turbofan-view.png)
+ok   phone: Share is the header icon (Embed is an item of its sheet), the bar keeps its five buttons, no overflow ({"share":"top-actions","shareShown":true,"embHeader":"none","over":false})
+ok   phone: the configurator fits the screen without sideways scrolling, the preview fits its box ({"x":false,"inside":true})
+ok   ar files (real): both exist and stay <= 6 MB (4.59 / 2.47 MB)
+ok   ar files (real): the USDZ is a zip archive (PK header) and its first file starts on a 64-byte boundary
+ok   ar files (real): GLB 2.0, plain (no extension), <= 10 materials, one mesh per material, float positions ({"mats":9,"meshes":9})
+ok   ar files (real): GLB is 4.483 m long (x), stands on y = 0, centred; carries the CC BY credit (4.4830 m, floor 0, "Roll Royce Trent XWB Engine" by hakai31)
+ok   ar files (table): both exist and stay <= 6 MB (3.02 / 1.72 MB)
+ok   ar files (table): the USDZ is a zip archive (PK header) and its first file starts on a 64-byte boundary
+ok   ar files (table): GLB 2.0, plain (no extension), <= 10 materials, one mesh per material, float positions ({"mats":9,"meshes":9})
+ok   ar files (table): GLB is 0.5 m long (x), stands on y = 0, centred; carries the CC BY credit (0.5000 m, floor 0, "Roll Royce Trent XWB Engine" by hakai31)
+ok   ar desktop: no AR button, no AR popover
+ok   ar desktop: no AR file requested on the first visit
+ok   ar iPhone: the AR button is there, in the header as a 34-44 px icon, inside the screen, labelled for screen readers ({"shown":true,"in":true,"w":44,"h":44,"label":"View in AR","expanded":"false","inHeader":true,"text":"View in AR","title":"View in AR"})
+ok   ar iPhone: the header tools do not overlap and the page has no horizontal overflow ({"over":false,"sw":false,"h":64,"tH":45.6875})
+ok   ar iPhone: nothing AR-related was requested on load
+ok   ar iPhone: the tap opens a two-option choice (real size / tabletop) and aria-expanded follows (["Real length · 4.5 m","Tabletop · 50 cm"])
+ok   ar iPhone: each option is its own <a rel="ar"> with an <img> child, linking the USDZ (no allowsContentScaling=0, so pinch stays on) ([["http://127.0.0.1:60377/products/turbofan/ar/engine.usdz","ar",true],["http://127.0.0.1:60377/products/turbofan/ar/engine-50cm.usdz","ar",true]])
+ok   ar iPhone: the options are 44+ px high and inside the screen ([{"left":55,"right":369,"top":112.5,"bottom":160.5,"height":48},{"left":55,"right":369,"top":168.5,"bottom":216.5,"height":48}])
+ok   ar iPhone: opening the choice still fetched no AR file
+ok   ar iPhone: Esc closes the choice and focus returns to the AR button
+ok   ar iPhone: a tap outside closes the choice
+ok   ar iPhone: one popover at a time (opening Help from More closes the AR choice)
+ok   ar iPhone: Turkish labels follow the language switch ({"tr":{"shown":true,"in":true,"w":44,"h":44,"label":"AR'da gör","expanded":"false","inHeader":true,"text":"AR'da gör","title":"AR'da gör"},"t":["Gerçek uzunluk · 4,5 m","Masa üstü · 50 cm"]})
+ok   ar iPhone: Enter on the button opens the choice and puts focus on the first option
+ok   ar iPad (820x1180): the AR button is in the header and inside the screen ({"shown":true,"in":true,"w":44,"h":44,"label":"View in AR","expanded":"false","inHeader":true,"text":"View in AR","title":"View in AR"})
+ok   ar iPhone without relList "ar" support: no AR button
+ok   ar Android (xr stub: supported): the AR button is there, in the header, inside the screen ({"shown":true,"in":true,"w":44,"h":44,"label":"View in AR","expanded":"false","inHeader":true,"text":"View in AR","title":"View in AR"})
+ok   ar Android (xr stub: supported): no AR file and no WebXR chunk requested on load
+ok   ar Android: the choice has the two sizes as buttons, with no href, no intent link anywhere ([["Real length · 4.5 m",null],["Tabletop · 50 cm",null]])
+ok   ar Android: the page holds no intent:// or scene-viewer address
+ok   ar Android: a size starts requestSession("immersive-ar", hit-test required, dom-overlay + light-estimation optional, with an overlay root) ([{"m":"immersive-ar","req":["hit-test"],"opt":["dom-overlay","light-estimation"],"overlay":true}])
+ok   ar Android: a refused session shows the short message in the toast, removes the overlay, and the button stays ({"asked":[{"m":"immersive-ar","req":["hit-test"],"opt":["dom-overlay","light-estimation"],"overlay":true}],"toast":"AR needs camera permission","on":true,"overlay":false})
+ok   ar Android: the size labels follow the language (["Gerçek uzunluk · 4,5 m","Masa üstü · 50 cm"])
+ok   ar Android (xr stub: not supported): no AR button and no popover
+ok   ar Android (xr stub: throws): no AR button and no popover
+ok   ar Android Chrome without navigator.xr support (headless default): no AR button
+ok   ar Android WebView: no AR button
+ok   ar Android Firefox: no AR button
+ok   ar embed on Android: off by default (the default bar has no AR)
+ok   ar embed on Android: tools=ar puts the button in the More group of the bar and its choice opens ({"shown":true,"in":true,"w":175,"h":48,"label":"View in AR","expanded":"false","inHeader":false,"text":"View in AR","title":"View in AR"})
+ok   ar embed on desktop: tools=ar shows no button (the device cannot do AR)
+ok   ar configurator: "View in AR" is offered, unchecked by default, and checking it adds ar to tools= (View in AR http://127.0.0.1:60377/?embed=1&amp;tools=explode,view,airflow,reset,tour,png,ar)
+ok   ar About: the credits section lists AR (real size or 50 cm, generic model) (AR
+AR shows the engine at its real overall length, 4.483 m (EASA TCDS E.111), or as a 50 cm tabletop model, on a transpo)
+ok   hangar: nothing hangar-specific is requested before the first live frame has faded in (no chunk, no worker, no props)
+     idle preload: 3 file(s), 328 kB, ready 3598 ms after the first frame + 0.5 s, no click
+ok   hangar: at idle the preload fetches the hangar chunk, the worker and the props file (3 requests), <= 1.5 MB in all (3 files, 335676 bytes)
+ok   hangar: the preload builds it hidden, wing and pylon included, and warms the shaders (stays in Studio, group not drawn, built + compiled marks) ({"cur":"studio","h":0,"hidden":true,"wing":true,"marks":["hangar:fetched","hangar:data","hangar:built","hangar:compile","hangar:compiled"]})
+ok   hangar: the intro turns at the same speed at any frame rate (0.073 rad/s) ({"rate":0.07330287106742871,"on":true,"fps":60})
+     first load + preload + Inspect: 37 requests
+ok   hangar: the page offers two environments, Studio first and pressed
+     click on Hangar after the preload: fully visible in 316 ms, 0 requests, 0 bytes
+ok   hangar: a click after the preload makes zero network requests (0 requests: , 0 bytes)
+ok   hangar: a click after the preload is fully visible within ~300 ms (<= 420 ms, or <= 13 frames on an engine that draws slower than 40 fps) (316 ms, median frame 16 ms)
+ok   hangar: the engine on its stand is not running: airflow off and the rotor still on entering (it was on before) ({"before":{"air":true,"play":true},"parked":{"air":false,"play":false}})
+ok   hangar: the Hangar button is pressed, the URL says env=hangar
+ok   hangar: the scale figure is the worker in a hard hat (1.8 m, about 3.15 units, feet on the floor, coloured) and the corner line credits its author ({"h":3.155977249145508,"feet":0,"colours":true,"tris":26766,"shown":true,"credit":"\"Roll Royce Trent XWB Engine\" by hakai315 · CC BY 4.0 · \"Construction Worker\" by katelaruine · CC BY 4.0"})
+ok   hangar: fully in, the wing and pylon the engine hangs from are on ({"cur":"hangar","h":1,"s":1})
+ok   hangar: leaving the hangar restores airflow and the rotor as they were
+ok   hangar: back to Studio empties the hangar and clears the URL
+ok   hangar: the second visit does not fetch again
+ok   hangar: fades in without a pop, and within 0.8 s when frames keep up ({"v":0.9900282581386236,"ms":379,"pop":0.194,"medianDt":17})
+ok   hangar: the H key leaves the hangar (back to Studio)
+ok   hangar: the H key enters the hangar
+ok   hangar: the old W key does nothing (no wing environment)
+ok   hangar: the hangarWide pose is exported ({"position":[-15.4,1.3,17.2],"target":[0.8,-0.1,0]})
+     fps (x-ray + airflow): studio 60, hangar 60
+ok   hangar: frames stay near display speed (within 10 % of the studio in the same view, and >= 24 fps on this machine; on an engine that draws the studio below 40 fps: within 20 % and >= 70 % of 24) (studio 60, hangar 60)
+ok   hangar: x-ray with airflow stays readable (contrast in the engine region, the stand dims to 30 %) (spread 40.2, stand 0.3)
+ok   hangar: casing off keeps the hangar and removes the stand ({"h":1,"s":0})
+ok   hangar: back to the full view brings the stand back
+ok   hangar: exploded, the room stays and the stand makes room ({"h":1,"s":0,"ex":1})
+ok   hangar: the exploded engine is readable against the floor (contrast) (spread 67.4)
+ok   hangar: the contact shadow lies on the hangar floor, below the stand (not under the engine) ({"floor":-3.7881759495110354,"engineMin":-2.652517485459498,"h":1})
+ok   hangar: Save PNG downloads a real image of the hangar view (838349 bytes)
+ok   hangar: the story runs inside the hangar and does not switch the environment ({"s1":{"active":true,"env":"hangar","h":1},"s2":{"active":true,"env":"hangar","h":1,"count":"3 of 6"}})
+ok   hangar: leaving the story keeps the visitor in the hangar
+ok   hangar: saveData: no hangar request and nothing built without a click
+ok   hangar: saveData: choosing it loads on demand (3 files), shows the quiet busy state while it loads, then ends it (http://127.0.0.1:60377/assets/hangar-DevDjur_.js http://127.0.0.1:60377/env/factory-worker.glb http://127.0.0.1:60377/env/hangar-props.glb)
+ok   hangar: 2g: no hangar request and nothing built without a click
+ok   hangar: 2g: choosing it loads on demand (3 files), shows the quiet busy state while it loads, then ends it (http://127.0.0.1:60377/assets/hangar-DevDjur_.js http://127.0.0.1:60377/env/factory-worker.glb http://127.0.0.1:60377/env/hangar-props.glb)
+ok   hangar: a click while the preload is in flight reuses it (chunk, worker and props each requested once) (http://127.0.0.1:60377/assets/hangar-DevDjur_.js http://127.0.0.1:60377/env/factory-worker.glb http://127.0.0.1:60377/env/hangar-props.glb)
+ok   hangar: ...and the switch happens when that load ends (no second load, no abandoned click)
+ok   hangar: #env=hangar deep link opens in the hangar (hangar 1)
+ok   hangar: opened by link and entering the viewer, the engine stays parked (airflow off, rotor still)
+ok   hangar: an old #env=wing link opens the hangar (hangar 1)
+ok   hangar: embed param env=hangar opens the embed in the hangar (hangar 1)
+ok   hangar: embed ?embed=1: no environment tool, so nothing is preloaded
+ok   hangar: embed ?embed=1&tools=explode,env: the environment tool is on, so the hangar is preloaded (http://127.0.0.1:60377/assets/hangar-DevDjur_.js http://127.0.0.1:60377/env/factory-worker.glb http://127.0.0.1:60377/env/hangar-props.glb)
+ok   hangar: an explicit airflow=1 in the embed address wins over the parked engine
+ok   hangar: the embed configurator offers Studio | Hangar and writes env=hangar into the snippet (Studio|Hangar <iframe src="http://127.0.0.1:60377/?embed=1&amp;env=hangar" width="600" height="400" style="border:0;max-width:100%" lo)
+ok   hangar: 1440px EN: the two-way control fits the header, overlaps nothing, no overflow ({"l":860.796875,"r":997.734375,"vw":1440,"sw":1440,"hit":false,"aria":"Environment","btns":[{"t":"Studio","l":861.796875,"r":928.765625,"label":"Show in the studio"},{"t":"Hangar","l":928.765625,"r":996.734375,"label":"Show in the hangar (H)"}]})
+ok   hangar: 1440px EN: screen-reader group label, button names and tooltips are translated ([{"t":"Studio","l":861.796875,"r":928.765625,"label":"Show in the studio"},{"t":"Hangar","l":928.765625,"r":996.734375,"label":"Show in the hangar (H)"}])
+ok   hangar: 1440px TR: the two-way control fits the header, overlaps nothing, no overflow ({"l":855.03125,"r":996.015625,"vw":1440,"sw":1440,"hit":false,"aria":"Ortam","btns":[{"t":"Stüdyo","l":856.03125,"r":925.03125,"label":"Stüdyoda göster"},{"t":"Hangar","l":925.03125,"r":995.015625,"label":"Hangarda göster (H)"}]})
+ok   hangar: 1440px TR: screen-reader group label, button names and tooltips are translated ([{"t":"Stüdyo","l":856.03125,"r":925.03125,"label":"Stüdyoda göster"},{"t":"Hangar","l":925.03125,"r":995.015625,"label":"Hangarda göster (H)"}])
+ok   hangar: 1180px EN: the two-way control fits the header, overlaps nothing, no overflow ({"l":600.796875,"r":737.734375,"vw":1180,"sw":1180,"hit":false,"aria":"Environment","btns":[{"t":"Studio","l":601.796875,"r":668.765625,"label":"Show in the studio"},{"t":"Hangar","l":668.765625,"r":736.734375,"label":"Show in the hangar (H)"}]})
+ok   hangar: 1180px EN: screen-reader group label, button names and tooltips are translated ([{"t":"Studio","l":601.796875,"r":668.765625,"label":"Show in the studio"},{"t":"Hangar","l":668.765625,"r":736.734375,"label":"Show in the hangar (H)"}])
+ok   hangar: 900px EN: the two-way control fits the header, overlaps nothing, no overflow ({"l":487.484375,"r":624.421875,"vw":900,"sw":900,"hit":false,"aria":"Environment","btns":[{"t":"Studio","l":488.484375,"r":555.453125,"label":"Show in the studio"},{"t":"Hangar","l":555.453125,"r":623.421875,"label":"Show in the hangar (H)"}]})
+ok   hangar: 900px EN: screen-reader group label, button names and tooltips are translated ([{"t":"Studio","l":488.484375,"r":555.453125,"label":"Show in the studio"},{"t":"Hangar","l":555.453125,"r":623.421875,"label":"Show in the hangar (H)"}])
+ok   hangar: 768px EN: the two-way control fits the header, overlaps nothing, no overflow ({"l":355.484375,"r":492.421875,"vw":768,"sw":768,"hit":false,"aria":"Environment","btns":[{"t":"Studio","l":356.484375,"r":423.453125,"label":"Show in the studio"},{"t":"Hangar","l":423.453125,"r":491.421875,"label":"Show in the hangar (H)"}]})
+ok   hangar: 768px EN: screen-reader group label, button names and tooltips are translated ([{"t":"Studio","l":356.484375,"r":423.453125,"label":"Show in the studio"},{"t":"Hangar","l":423.453125,"r":491.421875,"label":"Show in the hangar (H)"}])
+ok   hangar: 721px EN: the two-way control fits the header, overlaps nothing, no overflow ({"l":308.484375,"r":445.421875,"vw":721,"sw":721,"hit":false,"aria":"Environment","btns":[{"t":"Studio","l":309.484375,"r":376.453125,"label":"Show in the studio"},{"t":"Hangar","l":376.453125,"r":444.421875,"label":"Show in the hangar (H)"}]})
+ok   hangar: 721px EN: screen-reader group label, button names and tooltips are translated ([{"t":"Studio","l":309.484375,"r":376.453125,"label":"Show in the studio"},{"t":"Hangar","l":376.453125,"r":444.421875,"label":"Show in the hangar (H)"}])
+ok   hangar: 721px TR: the control still fits the icon-only header ({"r":490.3125,"vw":721,"hit":false})
+     phone fps while the preload runs: 60, afterwards: 57
+ok   hangar: phone: the idle preload does not drop the frame rate (>= 24 fps, or 85 % of the rate afterwards on a slower engine, and >= 60 % of it in any case) (during 60, after 57)
+ok   hangar: phone 390: the environment button is the entry, in the More group (the header control is hidden)
+ok   hangar: phone: the dock button steps Studio -> Hangar -> Studio (hangar,studio)
+     phone hangar fps: 60
+ok   hangar: phone 390x844: frames stay near display speed (>= 24 fps, or >= 16.8 where the studio itself draws below 30 fps; the studio view is measured beside it) (hangar 60 fps, studio 61 fps)
+ok   hangar: phone: no horizontal overflow
+ok   hangar: reduced motion: the switch is immediate (no fade) (1)
+ok   hangar: a product without environments shows no Hangar option ({"seg":false,"btn":false,"hangar":false})
+FAIL no console errors or warnings (warning: The resource http://127.0.0.1:60377/assets/inter-latin-wght-normal-Dx4kXJAl.woff2 was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it wasn't preloaded for nothing. | warning: The resource http://127.0.0.1:60377/assets/barlow-condensed-latin-600-normal-DepVgxBB.woff2 was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it wasn't preloaded for nothing. | warning: The resource http://127.0.0.1:60377/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2 was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it wasn't preloaded for nothing.)
+
+smoke: 429/430 checks passed

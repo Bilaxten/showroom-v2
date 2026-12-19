@@ -1,0 +1,518 @@
+{
+ "cache": "vercel",
+ "runs": 2,
+ "profiles": {
+  "desktop": {
+   "idle": 4000,
+   "cold": {
+    "fcp": 92,
+    "firstPaintOf": [
+     92,
+     "loader-name",
+     ""
+    ],
+    "posterEnd": 57,
+    "jsEnd": 36,
+    "boot": 89,
+    "productJson": 41,
+    "glbStart": 27,
+    "glbEnd": 48,
+    "glbCached": false,
+    "glbTransfer": 667695,
+    "parseStart": 140,
+    "parseEnd": 157,
+    "envStart": 120,
+    "envEnd": 189,
+    "envChunk": 161,
+    "envHdr": 169,
+    "stage": 125,
+    "model": 157,
+    "rig": 229,
+    "installed": 259,
+    "compileStart": 161,
+    "compileEnd": 227,
+    "programs": 6,
+    "firstFrame": 374,
+    "ready": 374,
+    "longTasks": 58,
+    "nReq": 18,
+    "kb": 1053
+   },
+   "warm": {
+    "fcp": 56,
+    "firstPaintOf": [
+     84,
+     "tour-exit",
+     ""
+    ],
+    "posterEnd": 32,
+    "jsEnd": 10,
+    "boot": 47,
+    "productJson": 14,
+    "glbStart": 11,
+    "glbEnd": 20,
+    "glbCached": true,
+    "glbTransfer": 0,
+    "parseStart": 82,
+    "parseEnd": 93,
+    "envStart": 59,
+    "envEnd": 116,
+    "envChunk": 95,
+    "envHdr": 103,
+    "stage": 62,
+    "model": 93,
+    "rig": 153,
+    "installed": 161,
+    "compileStart": 94,
+    "compileEnd": 152,
+    "programs": 6,
+    "firstFrame": 256,
+    "ready": 256,
+    "longTasks": 52,
+    "nReq": 17,
+    "kb": 4
+   },
+   "coldRuns": [
+    {
+     "fcp": 92,
+     "firstPaintOf": [
+      92,
+      "loader-name",
+      ""
+     ],
+     "posterEnd": 57,
+     "jsEnd": 36,
+     "boot": 89,
+     "productJson": 41,
+     "glbStart": 27,
+     "glbEnd": 48,
+     "glbCached": false,
+     "glbTransfer": 667695,
+     "parseStart": 140,
+     "parseEnd": 157,
+     "envStart": 120,
+     "envEnd": 189,
+     "envChunk": 161,
+     "envHdr": 169,
+     "stage": 125,
+     "model": 157,
+     "rig": 229,
+     "installed": 259,
+     "compileStart": 161,
+     "compileEnd": 227,
+     "programs": 6,
+     "firstFrame": 374,
+     "ready": 374,
+     "longTasks": 58,
+     "nReq": 18,
+     "kb": 1053
+    },
+    {
+     "fcp": 76,
+     "firstPaintOf": [
+      76,
+      "loader-name",
+      ""
+     ],
+     "posterEnd": 40,
+     "jsEnd": 19,
+     "boot": 72,
+     "productJson": 25,
+     "glbStart": 11,
+     "glbEnd": 32,
+     "glbCached": false,
+     "glbTransfer": 667695,
+     "parseStart": 116,
+     "parseEnd": 132,
+     "envStart": 101,
+     "envEnd": 163,
+     "envChunk": 135,
+     "envHdr": 143,
+     "stage": 105,
+     "model": 132,
+     "rig": 203,
+     "installed": 231,
+     "compileStart": 135,
+     "compileEnd": 201,
+     "programs": 6,
+     "firstFrame": 340,
+     "ready": 341,
+     "longTasks": 50,
+     "nReq": 18,
+     "kb": 1053
+    }
+   ],
+   "warmRuns": [
+    {
+     "fcp": 56,
+     "firstPaintOf": [
+      84,
+      "tour-exit",
+      ""
+     ],
+     "posterEnd": 32,
+     "jsEnd": 10,
+     "boot": 47,
+     "productJson": 14,
+     "glbStart": 11,
+     "glbEnd": 20,
+     "glbCached": true,
+     "glbTransfer": 0,
+     "parseStart": 82,
+     "parseEnd": 93,
+     "envStart": 59,
+     "envEnd": 116,
+     "envChunk": 95,
+     "envHdr": 103,
+     "stage": 62,
+     "model": 93,
+     "rig": 153,
+     "installed": 161,
+     "compileStart": 94,
+     "compileEnd": 152,
+     "programs": 6,
+     "firstFrame": 256,
+     "ready": 256,
+     "longTasks": 52,
+     "nReq": 17,
+     "kb": 4
+    },
+    {
+     "fcp": 52,
+     "firstPaintOf": [
+      68,
+      "tour-exit",
+      ""
+     ],
+     "posterEnd": 27,
+     "jsEnd": 8,
+     "boot": 40,
+     "productJson": 11,
+     "glbStart": 9,
+     "glbEnd": 17,
+     "glbCached": true,
+     "glbTransfer": 0,
+     "parseStart": 72,
+     "parseEnd": 81,
+     "envStart": 50,
+     "envEnd": 100,
+     "envChunk": 82,
+     "envHdr": 88,
+     "stage": 53,
+     "model": 81,
+     "rig": 135,
+     "installed": 140,
+     "compileStart": 82,
+     "compileEnd": 134,
+     "programs": 6,
+     "firstFrame": 223,
+     "ready": 223,
+     "longTasks": 35,
+     "nReq": 17,
+     "kb": 4
+    }
+   ],
+   "switch": {
+    "noIdle": {
+     "visible": 167,
+     "live": 301,
+     "runs": [
+      [
+       167,
+       295
+      ],
+      [
+       164,
+       301
+      ]
+     ]
+    },
+    "afterIdle": {
+     "visible": 174,
+     "live": 559,
+     "runs": [
+      [
+       174,
+       559
+      ],
+      [
+       161,
+       297
+      ]
+     ]
+    },
+    "back": {
+     "visible": 145,
+     "live": 266,
+     "runs": [
+      [
+       107,
+       263
+      ],
+      [
+       145,
+       266
+      ]
+     ]
+    }
+   },
+   "errors": []
+  },
+  "3g": {
+   "idle": 14000,
+   "cold": {
+    "fcp": 1616,
+    "firstPaintOf": [
+     3008,
+     "loader-name",
+     ""
+    ],
+    "posterEnd": 3370,
+    "jsEnd": 4303,
+    "boot": 4316,
+    "productJson": 2687,
+    "glbStart": 592,
+    "glbEnd": 6324,
+    "glbCached": false,
+    "glbTransfer": 667695,
+    "parseStart": 6328,
+    "parseEnd": 6343,
+    "envStart": 4347,
+    "envEnd": 4396,
+    "envChunk": 4365,
+    "envHdr": 4371,
+    "stage": 4352,
+    "model": 6343,
+    "rig": 6393,
+    "installed": 6414,
+    "compileStart": 6346,
+    "compileEnd": 6391,
+    "programs": 6,
+    "firstFrame": 6516,
+    "ready": 6516,
+    "longTasks": 42,
+    "nReq": 17,
+    "kb": 1032
+   },
+   "warm": {
+    "fcp": 1212,
+    "firstPaintOf": [
+     1212,
+     "loader-name",
+     ""
+    ],
+    "posterEnd": 1207,
+    "jsEnd": 1187,
+    "boot": 1211,
+    "productJson": 592,
+    "glbStart": 592,
+    "glbEnd": 598,
+    "glbCached": true,
+    "glbTransfer": 0,
+    "parseStart": 1782,
+    "parseEnd": 1789,
+    "envStart": 1221,
+    "envEnd": 1813,
+    "envChunk": 1766,
+    "envHdr": 1800,
+    "stage": 1224,
+    "model": 1789,
+    "rig": 1849,
+    "installed": 1856,
+    "compileStart": 1790,
+    "compileEnd": 1848,
+    "programs": 6,
+    "firstFrame": 1944,
+    "ready": 1945,
+    "longTasks": 41,
+    "nReq": 16,
+    "kb": 4
+   },
+   "coldRuns": [
+    {
+     "fcp": 1604,
+     "firstPaintOf": [
+      3008,
+      "loader-name",
+      ""
+     ],
+     "posterEnd": 3047,
+     "jsEnd": 3217,
+     "boot": 3227,
+     "productJson": 2687,
+     "glbStart": 592,
+     "glbEnd": 6322,
+     "glbCached": false,
+     "glbTransfer": 667695,
+     "parseStart": 6326,
+     "parseEnd": 6342,
+     "envStart": 3253,
+     "envEnd": 3291,
+     "envChunk": 3265,
+     "envHdr": 3270,
+     "stage": 3256,
+     "model": 6343,
+     "rig": 6387,
+     "installed": 6412,
+     "compileStart": 6346,
+     "compileEnd": 6385,
+     "programs": 6,
+     "firstFrame": 6515,
+     "ready": 6515,
+     "longTasks": 42,
+     "nReq": 17,
+     "kb": 1032
+    },
+    {
+     "fcp": 1616,
+     "firstPaintOf": [
+      1616,
+      "loader-name",
+      ""
+     ],
+     "posterEnd": 3370,
+     "jsEnd": 4303,
+     "boot": 4316,
+     "productJson": 1441,
+     "glbStart": 590,
+     "glbEnd": 6324,
+     "glbCached": false,
+     "glbTransfer": 667695,
+     "parseStart": 6328,
+     "parseEnd": 6343,
+     "envStart": 4347,
+     "envEnd": 4396,
+     "envChunk": 4365,
+     "envHdr": 4371,
+     "stage": 4352,
+     "model": 6343,
+     "rig": 6393,
+     "installed": 6414,
+     "compileStart": 6346,
+     "compileEnd": 6391,
+     "programs": 6,
+     "firstFrame": 6516,
+     "ready": 6516,
+     "longTasks": 40,
+     "nReq": 17,
+     "kb": 1032
+    }
+   ],
+   "warmRuns": [
+    {
+     "fcp": 1212,
+     "firstPaintOf": [
+      1212,
+      "loader-name",
+      ""
+     ],
+     "posterEnd": 1205,
+     "jsEnd": 1185,
+     "boot": 1208,
+     "productJson": 592,
+     "glbStart": 592,
+     "glbEnd": 598,
+     "glbCached": true,
+     "glbTransfer": 0,
+     "parseStart": 1774,
+     "parseEnd": 1784,
+     "envStart": 1216,
+     "envEnd": 1806,
+     "envChunk": 1757,
+     "envHdr": 1794,
+     "stage": 1218,
+     "model": 1784,
+     "rig": 1836,
+     "installed": 1844,
+     "compileStart": 1785,
+     "compileEnd": 1835,
+     "programs": 6,
+     "firstFrame": 1936,
+     "ready": 1937,
+     "longTasks": 41,
+     "nReq": 16,
+     "kb": 4
+    },
+    {
+     "fcp": 1212,
+     "firstPaintOf": [
+      1212,
+      "loader-name",
+      ""
+     ],
+     "posterEnd": 1207,
+     "jsEnd": 1187,
+     "boot": 1211,
+     "productJson": 592,
+     "glbStart": 591,
+     "glbEnd": 598,
+     "glbCached": true,
+     "glbTransfer": 0,
+     "parseStart": 1782,
+     "parseEnd": 1789,
+     "envStart": 1221,
+     "envEnd": 1813,
+     "envChunk": 1766,
+     "envHdr": 1800,
+     "stage": 1224,
+     "model": 1789,
+     "rig": 1849,
+     "installed": 1856,
+     "compileStart": 1790,
+     "compileEnd": 1848,
+     "programs": 6,
+     "firstFrame": 1944,
+     "ready": 1945,
+     "longTasks": 41,
+     "nReq": 16,
+     "kb": 4
+    }
+   ],
+   "switch": {
+    "noIdle": {
+     "visible": 2829,
+     "live": 4867,
+     "runs": [
+      [
+       1433,
+       4739
+      ],
+      [
+       2829,
+       4867
+      ]
+     ]
+    },
+    "afterIdle": {
+     "visible": 1317,
+     "live": 2027,
+     "runs": [
+      [
+       1317,
+       2027
+      ],
+      [
+       1308,
+       2017
+      ]
+     ]
+    },
+    "back": {
+     "visible": 1316,
+     "live": 2022,
+     "runs": [
+      [
+       1316,
+       2022
+      ],
+      [
+       1305,
+       2015
+      ]
+     ]
+    }
+   },
+   "errors": []
+  }
+ }
+}
