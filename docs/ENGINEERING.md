@@ -1,6 +1,6 @@
 # Engineering notes
 
-Deep dive behind the [README](../README.md): speed, visual quality, customer-facing UX and quality operations. Every claim names the file, script or measurement that backs it and, where there is one, the command that reproduces it. The code described is commit `c9f0006` of the working repository (branch `showroomv2`), which is the code of this repository. Which numbers come from which commit: the **Firefox and WebKit counts and Lighthouse are from `f217f2e`** (2026-12-19, macOS, Apple M5 Pro, headless browsers); the **real-device runs and the fast-tier count (777 checks) are from `86864ec`** (2026-12-21, see 4.4 and the evidence index); the **JavaScript budget is from `c9f0006`** (247.8 kB); the **download-speed measurements (`speed.txt`, `before.md`, `after.md`) are from the older commit `53b6002`** on another PC and were not repeated. Commits after `53b6002` changed the per-frame ray tests (`src/blockRaycast.ts`), the header and the product switch, and also changed the story page's frame time on phones, the Hangar's scale figure, the way the rooms are built, the dressing of both rooms, the rounded nacelle shell, the intro turn and the first load of a second visit (see 2, 1.5 and 1.9).
+Deep dive behind the [README](../README.md): speed, visual quality, customer-facing UX and quality operations. Every claim names the file, script or measurement that backs it and, where there is one, the command that reproduces it. The code described is commit `dc6ead6` of the working repository (branch `showroomv2`), which is the code of this repository. `dc6ead6` is `c9f0006` plus the cold-start change (1.10). Which numbers come from which commit: the **Firefox and WebKit counts and Lighthouse are from `f217f2e`** (2026-12-19, macOS, Apple M5 Pro, headless browsers); the **real-device runs and the fast-tier count (777 checks) are from `86864ec`** (2026-12-21, see 4.4 and the evidence index); the **JavaScript budget is from `dc6ead6`** (247.9 kB; 247.8 kB at `c9f0006`); the **cold-start numbers (1.10) are from `c9f0006` against the first build with the worker, and from the Samsung A32 on the published build**; the **test results of 2026-12-21 are from `dc6ead6`** (Windows, Chromium; Firefox and WebKit were not repeated on it); the **download-speed measurements (`speed.txt`, `before.md`, `after.md`) are from the older commit `53b6002`** on another PC and were not repeated. Commits after `53b6002` changed the per-frame ray tests (`src/blockRaycast.ts`), the header and the product switch, and also changed the story page's frame time on phones, the Hangar's scale figure, the way the rooms are built, the dressing of both rooms, the rounded nacelle shell, the intro turn and the first load of a second visit (see 2, 1.5 and 1.9).
 
 Contents: [1. Speed](#1-speed) · [2. Visual quality](#2-visual-quality) · [3. Customer feel and sales UX](#3-customer-feel-and-sales-ux) · [4. Quality operations](#4-quality-operations) · [Appendix: reference](#appendix-reference)
 
@@ -115,10 +115,11 @@ This order is what `53b6002` changed (`git show 53b6002 --stat`). Its `scripts/s
 | Merge with flow and factory | 241.8 kB |
 | `53b6002` | 244.5 kB (`53b6002`) |
 | `f217f2e` | 245.7 kB (`docs/evidence/final/build.txt`, last line) |
-| `c9f0006` | **247.8 kB** (last line of `npm run build`) |
+| `c9f0006` | 247.8 kB (last line of `npm run build`) |
+| `dc6ead6` | **247.9 kB** (last line of `npm run build`) |
 | Budget | 250 kB |
 
-The headroom at `c9f0006` is 2.2 kB (4.3 kB at `f217f2e`, 5.5 kB at `53b6002`). The factory room and its dressing, the Hangar's ground equipment, the worker and the pipework are lazy chunks and are not in this figure. The scroll story page is its own entry: about 209 kB gzip to its first frame (working repository notes).
+The headroom at `dc6ead6` is 2.1 kB (2.2 kB at `c9f0006`, 4.3 kB at `f217f2e`, 5.5 kB at `53b6002`). The factory room and its dressing, the Hangar's ground equipment, the worker and the pipework are lazy chunks and are not in this figure. The scroll story page is its own entry: about 209 kB gzip to its first frame (working repository notes).
 
 ### 1.7 GLB optimisation
 
@@ -148,6 +149,30 @@ Decode and compile are not the bottleneck (desktop, unthrottled, `after.md`): me
 ### 1.9 Lighthouse
 
 `LH_RUNS=3 node scripts/lighthouse.mjs` runs Lighthouse mobile (simulated Slow 4G) against `dist/` three times and prints per-run lines and medians. For `f217f2e`, on macOS (Apple M5 Pro), headless, 2026-12-19: performance 89, LCP 3.65 s, TTI 5.22 s, FCP 0.90 s, TBT 75 ms, 1818 kB in 25 requests (median of 3; runs: 89 / LCP 3.65 s / TBT 75 ms, 89 / 3.64 s / 65 ms, 89 / 3.65 s / 88 ms; `docs/evidence/final/lighthouse.txt`). The version before (`c1fa09c`), measured the same way on the same machine: 89, LCP 3.65 s. The earlier figures in this repository's history (78 on `53b6002`, 76 to 80 for the published version) come from another PC and are not comparable. A first run in a fresh browser scores lower than a later one, and a loaded machine scores much lower (a single run on a loaded machine read 54 and is not counted). Google's own PageSpeed service runs on other hardware and can give another score. `LH_SOFTWARE=1` runs the same without a GPU, closer to how a remote service renders.
+
+
+### 1.10 Cold start: parallel program links, room textures in a worker
+
+**Cause.** Two things held the page in the first seconds. The first frame linked shader programs one after another, because modules installed after the pre-compile had added lights and materials, so the programs compiled earlier no longer matched. And the background room (Hangar or Factory) painted its big textures on GPU-backed 2D canvases, which blocked the GPU process while the visitor was already looking at the model.
+
+**Change.** The programs are linked in parallel after all modules are installed (`src/main.ts`, `src/stage.ts`). The room's big textures are painted in a Web Worker on OffscreenCanvas (`src/app/room-paint/`). When there is no worker, when it reports an error, or when it is silent for 8 s, a main-thread fallback paints one texture per step. The silence timeout itself was not exercised in a test. The published commit also splits one floor step in two; that split was not re-measured on the PC.
+
+**Windows PC (RTX 3060), headless Chromium, cold cache, local server, 2 runs each, `c9f0006` to the first build with the worker.**
+
+| Measure | Product | `c9f0006` | with the worker |
+|---|---|---|---|
+| Time to ready, normal CPU | engine | 1.79 / 1.82 s | 1.25 / 1.33 s |
+| Time to ready, normal CPU | pump | 3.43 / 2.75 s | 1.65 / 1.63 s |
+| Longest frame gap after ready, normal CPU | engine | 188 / 229 ms | 90 / 97 ms |
+| Longest frame gap after ready, normal CPU | pump | 285 / 257 ms | 0 / 63 ms |
+| Longest frame gap after ready, 4x CPU slowdown | engine | 243 / 201 ms | 118 / 111 ms |
+| Longest frame gap after ready, 4x CPU slowdown | pump | 285 / 292 ms | 90 / 90 ms |
+
+0 means no gap above the 50 ms threshold.
+
+**Samsung A32** (Chrome, page served from the PC over USB, download cache off, the phone's shader cache not cleared), 3 runs each, published build against `c9f0006`. Longest gap while opening: engine 567 to 666 ms before, 300 to 417 ms after; pump 750 to 1150 ms before, 283 to 684 ms after. After opening, the engine's gaps are about the same (150 to 183 ms before, 117 to 250 ms after). The Hangar is ready after about 12 s on both builds. The real iPad has not run `dc6ead6`.
+
+**Picture.** Hangar and Factory compared with `c9f0006`: no visible change. The mean pixel difference is 0.52 and 0.10 of 255; the differing pixels are moving edges and hotspot markers.
 
 ---
 
@@ -265,7 +290,7 @@ The same suite runs in Chromium (with the GPU), Playwright Firefox (the engine o
 
 **Frame rates, iPad Air 4**, four alternating runs per build, `a89d8a7` to `86864ec`: engine studio 33 to 34 fps became 53 to 56, exploding 25 to 36 became 49 to 57, Hangar 37 to 38 became 59, engine story 17 to 18 became 44 to 47, pump story 17 became 51 to 52. On `392e8c4`, one run: engine studio 53 to 54, explode 40, Hangar 58, pump 58 to 60, engine story 45, pump story 51. The cause was not drawing: it was ray tests against every triangle in JavaScript each frame. The fix is `src/blockRaycast.ts` (triangles grouped in runs of 32 with bounding boxes; the same hits as three.js on 3,600 rays) and silhouette maths without a call per point.
 
-**Not covered.** The new header (product chips under the title, centred Studio / Hangar switch) was not tried on the real iPad, only at iPad sizes in Playwright WebKit and Chromium. The devices ran `86864ec`; `c9f0006` adds the story-outline, header, sideways-phone and language-fade changes. Placing the AR model on a real floor has not been confirmed on a device, and the moved AR close button was seen and tapped in a real AR session on `68ee6b3`. These runs are not comparable with the emulated download profiles above. Older numbers: the A32 on `c1fa09c` read the first model at 2.5, 1.2 and 1.6 s on cold loads and the story scroll at 22 to 30 fps; the load time of 1.5 to 1.8 s is from an even earlier build.
+**Not covered.** The new header (product chips under the title, centred Studio / Hangar switch) was not tried on the real iPad, only at iPad sizes in Playwright WebKit and Chromium. The devices ran `86864ec`; `c9f0006` adds the story-outline, header, sideways-phone and language-fade changes, and `dc6ead6` adds the cold-start change on top. The real iPad has not run `dc6ead6`; the A32 opened both `c9f0006` and `dc6ead6` for the cold-start comparison in 1.10. Placing the AR model on a real floor has not been confirmed on a device, and the moved AR close button was seen and tapped in a real AR session on `68ee6b3`. These runs are not comparable with the emulated download profiles above. Older numbers: the A32 on `c1fa09c` read the first model at 2.5, 1.2 and 1.6 s on cold loads and the story scroll at 22 to 30 fps; the load time of 1.5 to 1.8 s is from an even earlier build.
 
 **Known and unexplained.** Once, in a Chrome process on the A32 that had been open for a long time, reflections turned into black and white noise in every build; restarting Chrome removed it and it could not be reproduced (30 reloads, 14 tabs, screen sleep). Chrome on Android also shows its own "Translate page?" bar over the header for about 10 s when the phone and page languages differ.
 

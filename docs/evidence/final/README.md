@@ -1,6 +1,6 @@
 # Final test logs
 
-The files in the table below are the logs of the run on `f217f2e`; the section "The published commit `c9f0006`" under the table covers the newest code and the real-device runs.
+The files in the table below are the logs of the run on `f217f2e`; the sections "The published commit `dc6ead6`" and "The commit `c9f0006`" under the table cover the newest code and the real-device runs.
 
 Code of the logs: commit `f217f2e` of the working repository. Run on 2026-12-19, macOS, Apple M5 Pro, headless browsers (Chromium with the GPU through ANGLE/Metal, Playwright Firefox, Playwright WebKit). The logs are kept as the runs printed them; only the contact address of the sales page is replaced by `<contact address>` in `landing.txt`.
 
@@ -18,7 +18,32 @@ Code of the logs: commit `f217f2e` of the working repository. Run on 2026-12-19,
 | `lighthouse.txt` | `LH_RUNS=3 node scripts/lighthouse.mjs`, three runs | 89, LCP 3.65 s |
 | `speed.txt` | `scripts/speed-profile.mjs`, **older: commit `53b6002`**, another PC | not repeated on `f217f2e` |
 
-## The published commit `c9f0006`
+## The published commit `dc6ead6`
+
+Date 2026-12-21. `dc6ead6` is `c9f0006` plus the cold-start change. Initial JavaScript: 247.9 / 250 kB gzip (headroom 2.1 kB). The logs of the runs below are not kept in this folder; the numbers are the ones printed. The `f217f2e` logs in the table above are unchanged.
+
+**Tests on `dc6ead6`, Windows, headless Chromium, full suite.** Main suite 671/671 (desktop, tour, mobile 232; scene, hangar, polish, airflow, AR, embed 200; content, ideas, story 70; interface, layout, fit, dimensions 169), sales page 10/10, second product 60/60, product switch 33/33, light model 22/22, scroll story 64/64. The live site was opened in Chromium, Firefox and WebKit with both rooms and the language switch, without errors. Firefox and WebKit full suites were not repeated on `dc6ead6`.
+
+**Cold start.** The first frame linked shader programs one after another, because modules installed after the pre-compile had added lights and materials. The background room (Hangar or Factory) painted its big textures on GPU-backed 2D canvases, which blocked the GPU process. Now the programs are linked in parallel after all modules are installed (`src/main.ts`, `src/stage.ts`), and the big textures are painted in a Web Worker on OffscreenCanvas (`src/app/room-paint/`), with a main-thread fallback (one texture per step) when there is no worker, it errors, or it is silent for 8 s. The silence timeout was not exercised in a test. The published commit also splits one floor step in two; that was not re-measured on the PC.
+
+Windows PC (RTX 3060), headless Chromium, cold cache, local server, 2 runs each, `c9f0006` to the first build with the worker:
+
+| Measure | `c9f0006` | with the worker |
+|---|---|---|
+| Time to ready, engine | 1.79 / 1.82 s | 1.25 / 1.33 s |
+| Time to ready, pump | 3.43 / 2.75 s | 1.65 / 1.63 s |
+| Longest gap after ready, engine | 188 / 229 ms | 90 / 97 ms |
+| Longest gap after ready, pump | 285 / 257 ms | 0 / 63 ms |
+| Longest gap after ready, engine, 4x CPU slowdown | 243 / 201 ms | 118 / 111 ms |
+| Longest gap after ready, pump, 4x CPU slowdown | 285 / 292 ms | 90 / 90 ms |
+
+0 means no gap above the 50 ms threshold.
+
+Samsung A32 (Chrome, page served from the PC over USB, download cache off, the phone's shader cache not cleared), 3 runs each, published build against `c9f0006`: longest gap while opening, engine 567 to 666 ms before and 300 to 417 ms after, pump 750 to 1150 ms before and 283 to 684 ms after. After opening, engine gaps are about the same (150 to 183 ms before, 117 to 250 ms after). The Hangar is ready after about 12 s on both builds. The real iPad has not run `dc6ead6`.
+
+Picture: Hangar and Factory compared with `c9f0006`, no visible change (mean pixel difference 0.52 and 0.10 of 255; the differing pixels are moving edges and hotspot markers).
+
+## The commit `c9f0006` (before the cold-start change)
 
 Date 2026-12-21. `c9f0006` is `a89d8a7` plus: the per-frame ray tests no longer run against every triangle in JavaScript (`src/blockRaycast.ts`, silhouette maths without a call per point), the rebuild of the environment map after the browser drops the graphics context, the new header (product chips under the title, a centred Studio / Hangar or Factory switch), the language-fade fix, and four fixes found on real devices (tour legend, sheet after a product switch, tap area of the product name, AR close button). The logs of the runs below are not kept in this folder; the numbers are the ones printed. Initial JavaScript: 247.8 / 250 kB gzip.
 
