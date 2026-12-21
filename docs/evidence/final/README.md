@@ -1,6 +1,8 @@
 # Final test logs
 
-Code: commit `f217f2e` of the working repository. Run on 2026-12-19, macOS, Apple M5 Pro, headless browsers (Chromium with the GPU through ANGLE/Metal, Playwright Firefox, Playwright WebKit). The logs are kept as the runs printed them; only the contact address of the sales page is replaced by `<contact address>` in `landing.txt`.
+The files in the table below are the logs of the run on `f217f2e`; the section "The published commit `68ee6b3`" under the table covers the newest code and the real-device runs.
+
+Code of the logs: commit `f217f2e` of the working repository. Run on 2026-12-19, macOS, Apple M5 Pro, headless browsers (Chromium with the GPU through ANGLE/Metal, Playwright Firefox, Playwright WebKit). The logs are kept as the runs printed them; only the contact address of the sales page is replaced by `<contact address>` in `landing.txt`.
 
 | File | Suite | Result |
 |---|---|---|
@@ -16,7 +18,54 @@ Code: commit `f217f2e` of the working repository. Run on 2026-12-19, macOS, Appl
 | `lighthouse.txt` | `LH_RUNS=3 node scripts/lighthouse.mjs`, three runs | 89, LCP 3.65 s |
 | `speed.txt` | `scripts/speed-profile.mjs`, **older: commit `53b6002`**, another PC | not repeated on `f217f2e` |
 
-## The published commit `a89d8a7`
+## The published commit `68ee6b3`
+
+Date 2026-12-21. `68ee6b3` is `a89d8a7` plus: the per-frame ray tests no longer run against every triangle in JavaScript (`src/blockRaycast.ts`, silhouette maths without a call per point), the rebuild of the environment map after the browser drops the graphics context, the new header (product chips under the title, a centred Studio / Hangar or Factory switch), and four fixes found on real devices (tour legend, sheet after a product switch, tap area of the product name, AR close button). The logs of the runs below are not kept in this folder; the numbers are the ones printed. Initial JavaScript: 247.7 / 250 kB gzip.
+
+**Tests, Windows, RTX 3060, headless Chromium.**
+
+<<FINAL-TESTS>>
+
+On `86864ec`, `t fast`: 777 checks, 0 failed (smoke 587, landing 10, product2 60, switch 33, lite 22, scroll 65). On the header change (`aa62ae9`): layout part 87/87, product2 60/60, switch 33/33. Firefox and the full WebKit suite were not repeated on this commit; the Firefox and WebKit numbers in the table above are from `f217f2e`.
+
+**Real devices, 2026-12-21, build `86864ec`** (`68ee6b3` differs by the later header changes).
+
+Samsung A32 (Mali-G52, Chrome 159, over USB, real touches by adb). Touch-checked: X-ray, cutaway, airflow, thrust setting, explode slider and reset, dimensions, all six tour steps, part cards, configurator to the quote note, share, Turkish, and the product switch both ways with the new header. No JavaScript errors in 12 scripted scenes. Frame rate before (`a89d8a7`) to after (`86864ec`):
+
+| Scene | fps before | fps after |
+|---|---:|---:|
+| Engine, studio | 25.7 | 26.2 |
+| Engine, exploded | 21.6 | 21.1 |
+| Hangar | 19.9 | 20.7 |
+| Hangar, X-ray with airflow | 16.9 | 17.6 |
+| Pump, studio | 39.5 | 40.5 |
+| Factory | 33.2 | 35.5 |
+| Engine story | 22.3 | 22.8 |
+| Pump story | 38.5 | 44 (worst frame 322 to 83 ms) |
+
+The longest stall in the engine story went from about 440 ms to about 111 ms with `392e8c4` (two repeats each).
+
+iPad Air 4 (Chrome on iOS, which is WebKit; touches by WebDriverAgent). Four alternating runs per build, `a89d8a7` to `86864ec`:
+
+| Scene | fps before | fps after |
+|---|---:|---:|
+| Engine, studio | 33 to 34 | 53 to 56 |
+| Engine, exploding | 25 to 36 | 49 to 57 |
+| Hangar | 37 to 38 | 59 |
+| Engine story | 17 to 18 | 44 to 47 |
+| Pump story | 17 | 51 to 52 |
+
+On `392e8c4`, one run: engine studio 53 to 54, explode 40, Hangar 58, pump 58 to 60, engine story 45, pump story 51. The cause was ray tests against every triangle in JavaScript each frame, not drawing. The fix, `src/blockRaycast.ts`, groups triangles in runs of 32 with bounding boxes and gives the same hits as three.js on 3,600 rays. Touch-checked on `86864ec`: X-ray, cutaway, dimensions, Hangar, tour start, pump, Configure tab, orbit, Turkish.
+
+**Not tried.** The new header was not tried on the real iPad, only at iPad sizes in Playwright WebKit and Chromium. AR: on the A32 the session starts, the camera works, the hint shows and closing returns to the page (`a89d8a7`); placing the model on a real floor has not been confirmed and the moved close button has not been seen in a real AR session.
+
+**Fixed because of the device runs.** A black model after the browser drops the graphics context of a background tab (the environment map is rebuilt on `webglcontextrestored`; verified on a desktop by forcing a lost context; on the iPad a tab left two minutes in the background stayed fine after the fix). The tour legend hidden behind the tour card on phones. The sheet under the gesture bar after a product switch. The small tap area of the product name. The AR close button hidden under Chrome's toolbar.
+
+**Known, unexplained.** Once, in a Chrome process on the A32 that had been open for a long time, reflections turned into black and white noise in every build; restarting Chrome removed it and it could not be reproduced (30 reloads, 14 tabs, screen sleep). Chrome on Android shows its own "Translate page?" bar over the header for about 10 s when the phone and page languages differ.
+
+**Film.** The product-switch shot was re-shot for the new header; same links.
+
+## The earlier published commit `a89d8a7`
 
 `a89d8a7` changes only the pump casing model, the path of its water flow and the pump's poster images. Repeated on it, Chromium, same day, logs not kept: `smoke-product2` 60/60, `smoke-lite` 22/22, `smoke-switch` 33/33, `smoke-scroll` 64/64, `SMOKE_ONLY=ui,content,story` of `smoke.mjs` 115/115.
 

@@ -1,5 +1,6 @@
 import { BackSide, Box3, BufferGeometry, Color, Material, Matrix4, MathUtils, Mesh, MeshStandardMaterial, Object3D, Quaternion, ShaderMaterial, Sphere, Vector2, Vector3, Vector4 } from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { fastRaycast } from './blockRaycast';
 import { T, ease, reducedMotion, tween, type Tween } from './motion';
 import type { AnimDef, PartDef, Product, ViewMode } from './types';
 
@@ -325,6 +326,7 @@ export class Rig {
   private prepareMesh(m: Mesh) {
     m.material = Array.isArray(m.material) ? m.material.map((x) => x.clone()) : m.material.clone();
     this.allMeshes.push(m);
+    fastRaycast(m);
     const list: { value: number }[] = [], lifts: { value: number }[] = [];
     for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
       const u = { value: 1 }, l = { value: 0 };
@@ -874,23 +876,29 @@ export class Rig {
     const lit = new Set<Mesh>();
     for (const id of partIds) this.parts.get(id)?.meshes.forEach((m) => lit.add(m));
     this.lit = lit;
-    for (const m of this.allMeshes) {
-      const on = lit.has(m);
-      if (on && !this.hulls.has(m)) {
-        // own material per hull (shared uniforms except the opacity) so each outline fades on its own
-        const hm = this.outlineMat.clone();
-        hm.uniforms = { ...this.outlineMat.uniforms, uAlpha: { value: 0 } };
-        const h = new Mesh(hullGeometry(m.geometry), hm);
-        h.renderOrder = Rig.ORDER_OUTLINE;
-        h.raycast = () => {};
-        h.frustumCulled = m.frustumCulled;
-        h.visible = false;
-        h.name = 'outline';
-        m.add(h);
-        this.hulls.set(m, h);
-      }
-    }
+    for (const m of lit) this.addHull(m);
     this.syncHighlight(0, !opts.ease);
+  }
+
+  /** Builds one missing outline of these parts and returns false once all are there: called between frames, so the first highlight has none to build. */
+  warmOutline(partIds: Iterable<string>): boolean {
+    for (const id of partIds) for (const m of this.parts.get(id)?.meshes ?? []) if (!this.hulls.has(m)) { this.addHull(m); return true; }
+    return false;
+  }
+
+  private addHull(m: Mesh) {
+    if (this.hulls.has(m)) return;
+    // own material per hull (shared uniforms except the opacity) so each outline fades on its own
+    const hm = this.outlineMat.clone();
+    hm.uniforms = { ...this.outlineMat.uniforms, uAlpha: { value: 0 } };
+    const h = new Mesh(hullGeometry(m.geometry), hm);
+    h.renderOrder = Rig.ORDER_OUTLINE;
+    h.raycast = () => {};
+    h.frustumCulled = m.frustumCulled;
+    h.visible = false;
+    h.name = 'outline';
+    m.add(h);
+    this.hulls.set(m, h);
   }
 
   /** Eases the dim of the parts that are not lit and shows the outline of the ones that are (called every frame). */

@@ -1,7 +1,7 @@
 // QA3: small WebDriverAgent helper for the real iPad. node scripts/qa3-ipad.mjs <cmd> [args]
 //   shot <png> | url <url> | tap <x> <y> | swipe <x1> <y1> <x2> <y2> [ms] | pinch <cx> <cy> <fromGap> <toGap> | size | find <predicate>
 import { writeFileSync } from 'node:fs';
-const W = process.env.WDA || 'http://192.168.1.136:8100';
+const W = process.env.WDA || 'http://<device-ip>:8100';
 const j = async (m, p, b) => { const r = await fetch(W + p, { method: m, headers: { 'Content-Type': 'application/json' }, body: b ? JSON.stringify(b) : undefined }); return r.json(); };
 let sid = (await j('GET', '/status')).sessionId;
 if (!sid) sid = (await j('POST', '/session', { capabilities: { alwaysMatch: { bundleId: 'com.apple.mobilesafari' } } })).sessionId;
