@@ -1,6 +1,6 @@
 # Reference
 
-Detailed reference for the viewer, written for version 1 and extended for version 2. It describes commit `68ee6b3` of the working repository (branch `v2-header`), which is the code of this repository. The overview is in the [README](../README.md), measurements and the reasoning behind them are in [ENGINEERING.md](ENGINEERING.md), and the steps for a new product are in [ADDING-A-PRODUCT.md](ADDING-A-PRODUCT.md).
+Detailed reference for the viewer, written for version 1 and extended for version 2. It describes commit `c9f0006` of the working repository (branch `showroomv2`), which is the code of this repository. The overview is in the [README](../README.md), measurements and the reasoning behind them are in [ENGINEERING.md](ENGINEERING.md), and the steps for a new product are in [ADDING-A-PRODUCT.md](ADDING-A-PRODUCT.md).
 
 ## Run
 

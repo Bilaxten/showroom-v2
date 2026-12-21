@@ -1,6 +1,6 @@
 # Final test logs
 
-The files in the table below are the logs of the run on `f217f2e`; the section "The published commit `68ee6b3`" under the table covers the newest code and the real-device runs.
+The files in the table below are the logs of the run on `f217f2e`; the section "The published commit `c9f0006`" under the table covers the newest code and the real-device runs.
 
 Code of the logs: commit `f217f2e` of the working repository. Run on 2026-12-19, macOS, Apple M5 Pro, headless browsers (Chromium with the GPU through ANGLE/Metal, Playwright Firefox, Playwright WebKit). The logs are kept as the runs printed them; only the contact address of the sales page is replaced by `<contact address>` in `landing.txt`.
 
@@ -18,19 +18,19 @@ Code of the logs: commit `f217f2e` of the working repository. Run on 2026-12-19,
 | `lighthouse.txt` | `LH_RUNS=3 node scripts/lighthouse.mjs`, three runs | 89, LCP 3.65 s |
 | `speed.txt` | `scripts/speed-profile.mjs`, **older: commit `53b6002`**, another PC | not repeated on `f217f2e` |
 
-## The published commit `68ee6b3`
+## The published commit `c9f0006`
 
-Date 2026-12-21. `68ee6b3` is `a89d8a7` plus: the per-frame ray tests no longer run against every triangle in JavaScript (`src/blockRaycast.ts`, silhouette maths without a call per point), the rebuild of the environment map after the browser drops the graphics context, the new header (product chips under the title, a centred Studio / Hangar or Factory switch), and four fixes found on real devices (tour legend, sheet after a product switch, tap area of the product name, AR close button). The logs of the runs below are not kept in this folder; the numbers are the ones printed. Initial JavaScript: 247.7 / 250 kB gzip.
+Date 2026-12-21. `c9f0006` is `a89d8a7` plus: the per-frame ray tests no longer run against every triangle in JavaScript (`src/blockRaycast.ts`, silhouette maths without a call per point), the rebuild of the environment map after the browser drops the graphics context, the new header (product chips under the title, a centred Studio / Hangar or Factory switch), the language-fade fix, and four fixes found on real devices (tour legend, sheet after a product switch, tap area of the product name, AR close button). The logs of the runs below are not kept in this folder; the numbers are the ones printed. Initial JavaScript: 247.8 / 250 kB gzip.
 
 **Tests, Windows, RTX 3060, headless Chromium.**
 
-On `68ee6b3`: desktop part 180/181 (one red, explained below), layout part 87/87. On `aa62ae9`, which differs from it only by one CSS rule for phones held sideways: interface and polish parts 83/83, scroll story 65/65, light model 22/22, sales page 10/10, and the label-fit check ended without a finding. The rest of the main suite was last run in full on `86864ec` (next paragraph).
+On `c9f0006`: desktop part 181/181 (run twice), scene, hangar and polish parts 96/96, product2 60/60, product switch 33/33. On `68ee6b3`, one commit earlier: layout part 87/87. On `aa62ae9`, two commits earlier: interface and polish parts 83/83, scroll story 65/65, light model 22/22, sales page 10/10, and the label-fit check ended without a finding. The rest of the main suite was last run in full on `86864ec` (next paragraph).
 
-The red is the language fade on the intro screen: the check allows a change of 0.12 per frame and read 0.13 in one run and 1.00 (the text appeared in one frame) in another, both during the long run. Run by itself five times on `68ee6b3` it read 0.09 to 0.11, and the build before the header change read 0.10 to 0.12. The cause is older than this commit: after the first input the page builds the hidden copy of the other product, which blocks it for about 350 ms in this test, and the fade shows a jump when the two coincide. Not fixed.
+`c9f0006` fixes one red of `68ee6b3` (desktop part 180/181): the language fade on the intro screen could jump instead of fading. The room of the current product (Hangar or Factory) is built in the background a few seconds after the page opens, and its longest step held the page for about 200 ms; when that met the fade, the text jumped. The build now waits until the fade is over. The longest pause inside the fade, six loads each in a fresh browser: 37 to 211 ms before, 28 to 36 ms after. An earlier version of this page blamed the hidden copy of the other product; that was wrong.
 
 On `86864ec`, `t fast`: 777 checks, 0 failed (smoke 587, landing 10, product2 60, switch 33, lite 22, scroll 65). On the header change (`aa62ae9`): layout part 87/87, product2 60/60, switch 33/33. Firefox and the full WebKit suite were not repeated on this commit; the Firefox and WebKit numbers in the table above are from `f217f2e`.
 
-**Real devices, 2026-12-21, build `86864ec`** (`68ee6b3` adds the story-outline, header and sideways-phone changes).
+**Real devices, 2026-12-21, build `86864ec`** (`c9f0006` adds the story-outline, header, sideways-phone and language-fade changes).
 
 Samsung A32 (Mali-G52, Chrome 159, over USB, real touches by adb). Touch-checked: X-ray, cutaway, airflow, thrust setting, explode slider and reset, dimensions, all six tour steps, part cards, configurator to the quote note, share, Turkish, and the product switch both ways with the new header. No JavaScript errors in 12 scripted scenes. Frame rate before (`a89d8a7`) to after (`86864ec`):
 
@@ -59,7 +59,7 @@ iPad Air 4 (Chrome on iOS, which is WebKit; touches by WebDriverAgent). Four alt
 
 On `392e8c4`, one run: engine studio 53 to 54, explode 40, Hangar 58, pump 58 to 60, engine story 45, pump story 51. The cause was ray tests against every triangle in JavaScript each frame, not drawing. The fix, `src/blockRaycast.ts`, groups triangles in runs of 32 with bounding boxes and gives the same hits as three.js on 3,600 rays. Touch-checked on `86864ec`: X-ray, cutaway, dimensions, Hangar, tour start, pump, Configure tab, orbit, Turkish.
 
-**Not tried.** The new header was not tried on the real iPad, only at iPad sizes in Playwright WebKit and Chromium. AR: on the A32 the session starts, the camera works, the hint shows and closing returns to the page (`a89d8a7`); placing the model on a real floor has not been confirmed and the moved close button was seen and tapped in a real AR session on the published commit.
+**Not tried.** The new header was not tried on the real iPad, only at iPad sizes in Playwright WebKit and Chromium. AR: on the A32 the session starts, the camera works, the hint shows and closing returns to the page (`a89d8a7`); placing the model on a real floor has not been confirmed and the moved close button was seen and tapped in a real AR session on `68ee6b3`.
 
 **Fixed because of the device runs.** A black model after the browser drops the graphics context of a background tab (the environment map is rebuilt on `webglcontextrestored`; verified on a desktop by forcing a lost context; on the iPad a tab left two minutes in the background stayed fine after the fix). The tour legend hidden behind the tour card on phones. The sheet under the gesture bar after a product switch. The small tap area of the product name. The AR close button hidden under Chrome's toolbar.
 
