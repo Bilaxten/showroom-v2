@@ -1,6 +1,6 @@
 # Final test logs
 
-The files in the table below are the logs of the run on `f217f2e`; the sections "The published commit `dc6ead6`" and "The commit `c9f0006`" under the table cover the newest code and the real-device runs.
+The files in the table below are the logs of the run on `f217f2e`; the sections "The published commit `98946e5`", "The commit `dc6ead6`" and "The commit `c9f0006`" under the table cover the newest code and the real-device runs.
 
 Code of the logs: commit `f217f2e` of the working repository. Run on 2026-12-19, macOS, Apple M5 Pro, headless browsers (Chromium with the GPU through ANGLE/Metal, Playwright Firefox, Playwright WebKit). The logs are kept as the runs printed them; only the contact address of the sales page is replaced by `<contact address>` in `landing.txt`.
 
@@ -18,7 +18,17 @@ Code of the logs: commit `f217f2e` of the working repository. Run on 2026-12-19,
 | `lighthouse.txt` | `LH_RUNS=3 node scripts/lighthouse.mjs`, three runs | 89, LCP 3.65 s |
 | `speed.txt` | `scripts/speed-profile.mjs`, **older: commit `53b6002`**, another PC | not repeated on `f217f2e` |
 
-## The published commit `dc6ead6`
+## The published commit `98946e5`
+
+Date 2026-12-21. `98946e5` is `dc6ead6` plus two fixes. Initial JavaScript: 248.4 / 250 kB gzip (headroom 1.6 kB; 247.9 kB at `dc6ead6`). The logs of the runs below are not kept in this folder; the numbers are the ones printed. The `f217f2e` logs in the table above are unchanged. The real iPad and the Samsung A32 have not run `98946e5`.
+
+**Tests on `98946e5`, Windows, headless Chromium.** Main suite 680/680 (desktop, tour, mobile 232; scene, hangar, polish, airflow, AR, embed 202; content, ideas, story 70; interface, layout, fit, dimensions 176), second product 60/60, product switch 33/33, light model 22/22, sales page 10/10, scroll story 64/64. One check (the loading still) failed once in the first run because the test held back only the full model, not the light one; the test was corrected and passed. On the live site the section cut and the Dimensions button were tried in Chromium, Firefox and WebKit on both products, without errors. Full Firefox and WebKit suites were not repeated.
+
+**Section cut.** Section cut without X-ray showed dark fragments on the engine's nacelle at almost every cut value: the flat cut-face caps were also drawn for parts the plane never reaches, and there they fought the thin inner skins at nearly the same depth. Now a cap exists only on a part the plane reaches, the part's own back faces are dropped there through a uniform in the already compiled shader (no recompile), and the cap sits a few depth steps back. Checked at 12 cut values on both products, plus X-ray and Cutaway, five cameras, explode 0 and 50, the rooms and the light model. A new smoke check renders the cut twice with a tiny camera nudge: the old build scores 2.4 to 3.9 on the difference, the new one 0.02.
+
+**Dimensions button.** The Dimensions button could show pressed with no lines on screen (the model exploded even by 1 %, for example after opening an information point). Now it shows pressed only while lines are drawn; a press closes the model with the normal Explode animation and then shows the lines; if no line fits the view, the camera eases back to the default framing; the M key also works while the Explode slider has focus. A random-click script ran about 690 actions over both products, at desktop and phone sizes, without a dead press.
+
+## The commit `dc6ead6` (before the two fixes)
 
 Date 2026-12-21. `dc6ead6` is `c9f0006` plus the cold-start change. Initial JavaScript: 247.9 / 250 kB gzip (headroom 2.1 kB). The logs of the runs below are not kept in this folder; the numbers are the ones printed. The `f217f2e` logs in the table above are unchanged.
 
