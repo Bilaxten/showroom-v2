@@ -227,6 +227,7 @@ What got worse: the full model is complete later, by 0.32 s (Zen, cold), 0.37 s 
 | same | Firefox 162 | Wi-Fi | 0.99 s | 0.85 to 1.21 s |
 | iPad Air 4, iPadOS 27.3 | Safari | Wi-Fi | 0.9 s | 0.9 to 1.0 s |
 | same | Chrome 158 | Wi-Fi | 0.8 s | 0.7 to 1.0 s |
+| same | Firefox 162.1 | Wi-Fi | 0.8 s | 0.7 to 0.9 s |
 | Galaxy A32, Android 16 | Chrome 159 | Wi-Fi | 2.28 s | 2.14 to 2.66 s |
 | same | Firefox 162 | Wi-Fi | 1.93 s | 1.67 to 2.61 s |
 | Windows PC, RTX 3060 | Chrome 159 | Ethernet | 1.55 s | 1.40 to 1.62 s |
