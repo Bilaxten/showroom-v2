@@ -1,5 +1,4 @@
 ![Showroom v2: the turbofan in the viewer, X-ray with airflow](docs/media/hero-wide.webp)
-<!-- TODO(final): replace the stand-in pictures in docs/media/ with captures of the final build; list and sizes: docs/media/CAPTURE-SPEC.md -->
 
 # Showroom v2
 
@@ -21,8 +20,12 @@ Two machines are included, a turbofan engine and a pump set. The code is Vite, T
 <td><img src="docs/media/cell-configure.webp" alt="Pump configurator"><br>Configure the pump set: motor, baseplate, paint.</td>
 </tr>
 <tr>
-<td><img src="docs/media/cell-quote-share.webp" alt="Share menu and quote note"><br>Request a quote for that setup; share a link, QR code or PNG.</td>
+<td><img src="docs/media/cell-quote-share.webp" alt="Share menu with a QR code"><br>Request a quote for that setup; share a link, QR code or PNG.</td>
 <td><img src="docs/media/cell-phone.webp" alt="Phone layout"><br>Use it on a phone, with AR on supported phones; embed it in the maker's own site.</td>
+</tr>
+<tr>
+<td><img src="docs/media/cell-hangar.webp" alt="The engine under a wing in the Hangar"><br>See the engine in a hangar, under a wing, next to a 1.8 m person.</td>
+<td><img src="docs/media/cell-factory.webp" alt="The pump set connected to pipes in the Factory"><br>See the pump in a factory, connected to pipes.</td>
 </tr>
 </table>
 
@@ -47,7 +50,7 @@ flowchart TD
 - **Tests once, at the end.** A package is built completely first, then `./t fast` runs once. The lead runs `./t full` once per round. Slow suites do not run after every small edit.
 - **Looking at the output.** Visual changes are rendered by scripts and read as screenshots or frame strips (`scripts/*-sheet.mjs`, `scripts/story-clip.mjs`).
 - **Publishing is one script**, `scripts/publish-site.sh`, followed by a check that the live files match the build.
-- **What a person decided**, as the documents record it: that 10 Mbit/s counts as a medium connection, that quote requests go to the maker's own mail or form with no backend, that every real-machine figure needs an official source, and that red test logs stay in the evidence.
+- **What a person decided**, as the documents record it: that no loading text or spinner is shown while the full model arrives, that the wing appears only in the Hangar, that a 1.8 m person gives the scale, that 10 Mbit/s counts as a medium connection, that quote requests go to the maker's own mail or form with no backend, that every real-machine figure needs an official source, and that red test logs stay in the evidence.
 
 What this does not prove: the logs of the agent sessions are not published. The description rests on the scripts, the commit messages and the notes in `docs/`.
 
@@ -57,13 +60,13 @@ What this does not prove: the logs of the agent sessions are not published. The 
 |---|---|
 | A product file with a text missing in Turkish, or a node, material or source that does not exist, fails the build | `node scripts/validate-product.mjs pump-set` (also runs in `npm run build`) |
 | The JavaScript of a first visit may not exceed 250 kB gzip; the build fails above it | `npm run build`, last line |
-| Two test tiers: `fast` (type check, build, six browser suites) and `full` (fast plus Lighthouse) | `./t list`, `./t fast` |
+| Two test tiers: `fast` (type check, build, seven browser suites) and `full` (fast plus Lighthouse) | `./t list`, `./t fast` |
 | The same suite runs in three browser engines, and was tried on a real Android phone and a real iPad | `BROWSER=firefox node scripts/smoke.mjs`, `BROWSER=webkit node scripts/smoke.mjs`; devices and dates in [EVIDENCE.md](docs/EVIDENCE.md#36-real-devices-build-86864ec-2026-12-21) |
 | No label is clipped or split across lines, in English and Turkish, at 360, 390, 820 and 1280 px | `SMOKE_ONLY=fit node scripts/smoke.mjs` after `npm run build` |
 | Each speed claim has a before and after measurement, including the rows that got worse | `node scripts/speed-profile.mjs --profiles desktop,medium,3g,phone --runs 3 --no-switch`; tables in [ENGINEERING.md](docs/ENGINEERING.md#1-speed) |
 | Every third-party asset is listed with author and licence | `public/env/README.txt`, [Credits](#credits-and-licences) |
 
-Last full round on the published code: 680 of 680 browser checks in headless Chromium; Firefox and WebKit were last run in full on an earlier build. TODO(final): replace with the count and date of the final build's round. All hashes, dates and per-build numbers are in [docs/EVIDENCE.md](docs/EVIDENCE.md).
+The last full round (2026-12-22, headless Chromium) ran on the build just before the published one: 1,078 of 1,080 checks passed. The two reds were timing checks measured while other jobs loaded the PC; both passed when repeated alone. The published build changes only the load order, and the suites that touch loading and the model swap were run again on it. Firefox and WebKit were last run in full on an earlier build. All hashes, dates and per-build numbers are in [docs/EVIDENCE.md](docs/EVIDENCE.md).
 
 ## Adding a product
 
@@ -84,7 +87,7 @@ npm ci
 npm run dev        # dev server
 npm run build      # light models, product validation, type check, build, 250 kB budget
 npm run preview    # serve dist/
-./t fast           # type check, build, six browser suites
+./t fast           # type check, build, seven browser suites
 ```
 
 The sales page (`overview/`) reads its contact address from `VITE_CONTACT_EMAIL` at build time (copy `.env.example` to `.env.local`). Without it the page shows `demo@example.com`, which is not a real mailbox. `BASE_PATH=/sub-path/ npm run build` builds for a sub-path. Keys, URL hash and the `product.json` fields: [docs/REFERENCE.md](docs/REFERENCE.md).
@@ -92,9 +95,10 @@ The sales page (`overview/`) reads its contact address from `VITE_CONTACT_EMAIL`
 ## Known limits
 
 - **AR on a real floor is not confirmed.** On an Android phone the AR session starts, the camera works and closing returns to the page; placing the model on a real floor was not seen. AR inside an embedded frame is not verified.
-- **Real devices ran an earlier build.** One Android phone and one iPad ran it, not the published one ([EVIDENCE.md](docs/EVIDENCE.md#36-real-devices-build-86864ec-2026-12-21)). TODO(final): name the build and the devices of the final round.
+<!-- DEVICES: replace with the final round -->
+- **Real devices.** The full touch runs on an Android phone and an iPad were done on an earlier build ([EVIDENCE.md](docs/EVIDENCE.md#36-real-devices-build-86864ec-2026-12-21)), not on the published one.
 - **Speed numbers are emulated**, on one desktop PC. The first live model is under 5 s on every profile tried, on Fast 3G by only 0.2 s; the full model arrives later than it would without the light first model.
-- **The 3D models are generic.** The turbofan is a third-party approximation, not the real engine; real-machine figures appear only as separate, sourced blocks. Airflow and water flow are drawn along computed paths, not simulated.
+- **The 3D models are generic.** The turbofan is our own approximation from public pictures and a public model, not the real engine; real-machine figures appear only as separate, sourced blocks. Airflow and water flow are drawn along computed paths, not simulated.
 - **No backend.** A quote request opens the maker's mail client or form.
 
 The complete list is in [ENGINEERING.md](docs/ENGINEERING.md#5-known-limits).
@@ -103,10 +107,10 @@ The complete list is in [ENGINEERING.md](docs/ENGINEERING.md#5-known-limits).
 
 - Code: MIT (`LICENSE`). three.js, gltf-transform and Vite: MIT.
 - Fonts Inter, Barlow Condensed and JetBrains Mono: SIL OFL 1.1, bundled in `src/fonts/` with their licence texts.
-- Turbofan model: "Roll Royce Trent XWB Engine" by hakai315 ([Sketchfab](https://sketchfab.com/3d-models/roll-royce-trent-xwb-engine-f9bf20b45f64400a98d2d5ec7ec2bfce)), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified: assembled, regrouped, given new materials, optimised. The title is as published; the engine is the Rolls-Royce Trent XWB. This project is not affiliated with Rolls-Royce. The credit is in the corner line, About, `product.json` and the PNG export.
+- Turbofan model: "Roll Royce Trent XWB Engine" by hakai315 ([Sketchfab](https://sketchfab.com/3d-models/roll-royce-trent-xwb-engine-f9bf20b45f64400a98d2d5ec7ec2bfce)), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified: our own rebuild, generated from code (`scripts/model/turbofan/`) after the proportions of that model. The title is as published; the engine is the Rolls-Royce Trent XWB. This project is not affiliated with Rolls-Royce. The credit is in the corner line, About, `product.json` and the PNG export.
 - Pump set model: original work, generated by `scripts/model/build-pump-set.mjs`, MIT.
 - Scale figure in the Hangar and the Factory: "Construction Worker" by katelaruine ([Sketchfab](https://sketchfab.com/3d-models/construction-worker-9075b0deb11b40bca7f5ce8a8e7b63cb)), [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/), modified: one pose baked, rig dropped, recoloured, optimised (`scripts/bake-worker.mjs`).
-- Studio light: "Studio Small 03", Poly Haven, CC0. Nine Poly Haven CC0 models in `public/env/hangar-props.glb`, each credited by name and URL in `public/env/README.txt`.
+- Studio light: made in code (`src/studioEnv.ts`), no downloaded image. Nine Poly Haven CC0 models in `public/env/hangar-props.glb`, each credited by name and URL in `public/env/README.txt`.
 - The ground equipment and room dressing of the Hangar and the Factory, and the rooms themselves, are original work generated in code (MIT).
 - Draco and Basis Universal decoders are copied from three.js into `public/vendor/` at build time (git-ignored) and fetched only if a model needs them; the shipped models use neither. The meshopt decoder comes from the three.js examples. They keep the licences of the three.js distribution.
 - The MIT licence covers the code and the original work only. Third-party models and images keep their own licences; the screenshots and posters in `docs/media/`, `public/poster/`, `public/overview/` and `public/og.png` show those models and carry the same credits.

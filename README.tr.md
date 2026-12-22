@@ -1,6 +1,6 @@
 # Showroom v2: Türkçe özet
 
-Showroom, makine üreticileri için tarayıcıda çalışan bir 3B ürün sayfasıdır. Ziyaretçi makineyi döndürür, parçalarına ayırır, içine bakar ve teklif ister. Arayüz Türkçe ve İngilizcedir. Pakette iki makine var: bir turbofan motor ve bir pompa grubu.
+Showroom, makine üreticileri için tarayıcıda çalışan bir 3B ürün sayfasıdır. Ziyaretçi makineyi döndürür, parçalarına ayırır, içine bakar ve teklif ister. Arayüz Türkçe ve İngilizcedir. Pakette iki makine var: bir turbofan motor ve bir pompa grubu. İkisi de koddan üretiliyor. Turbofan, hakai315'in CC BY 4.0 lisanslı "Roll Royce Trent XWB Engine" modelinin oranlarına bakılarak bizim yeniden kurduğumuz modeldir; kaynak sayfada belirtilir.
 
 **Canlı demo: https://bilaxten.art/showroomv2/** · [Satış sayfası](https://bilaxten.art/showroomv2/overview/) · 30 saniyelik tanıtım filmi: [İngilizce](https://drive.google.com/open?id=1WRpI7T-jt-hS7t1fmCwHijKxCkguwllF) · [Türkçe](https://drive.google.com/open?id=1KjpSbzhG6eu7OekIIMJkKefcVwO1hSRN) · [Ana belge (İngilizce)](README.md)
 
@@ -8,6 +8,8 @@ Showroom, makine üreticileri için tarayıcıda çalışan bir 3B ürün sayfas
 
 - Üretici bir 3B model (GLB) ve bir `product.json` dosyası verir. Sayfa, tur, parça kartları, yapılandırıcı ve dil seçimi bu veriden gelir; yeni bir ürün için kod yazmak gerekmez.
 - Ziyaretçi makineyi döndürür, yakınlaştırır, parçalarına ayırır, X-ray ve kesit görünümüyle içine bakar. Turbofanda hava akışını, pompada su akışını izler.
+- Makineyi stüdyoda ya da kendi ortamında görür: motor için hangar, pompa için fabrika.
+- Zayıf telefon ekran kartlarında sayfa daha hafif bir görüntüye geçer. Her ziyaret küçük bir modelle başlar; tam model fark edilmeden yerine geçer.
 - Pompa grubunu yapılandırır (motor, taban, boya) ve seçtiği kurulum için teklif ister. Teklif isteği üreticinin kendi e-posta adresine ya da formuna gider; arka uç yoktur.
 - Görünümü bağlantı, QR kod veya PNG olarak paylaşır, desteklenen telefonlarda AR ile makineyi odasına yerleştirir. Sayfa üreticinin kendi sitesine gömülebilir.
 
@@ -19,8 +21,8 @@ Proje Claude Code ile yapıldı. Ürün ve tasarım kararlarını bir kişi verd
 
 - Ürün dosyasında eksik Türkçe metin ya da olmayan bir düğüm, malzeme veya kaynak varsa derleme durur.
 - İlk ziyaretin JavaScript'i 250 kB gzip sınırını aşarsa derleme durur.
-- Aynı test paketi üç tarayıcı motorunda (Chromium, Firefox, WebKit) koşar; gerçek bir Android telefonda ve gerçek bir iPad'de de denendi.
+- Testler Chromium'da koşar. Firefox ve WebKit turları ile gerçek bir Android telefon ve gerçek bir iPad denemeleri daha önceki sürümlerde yapıldı.
 - Kırpılmış etiket ve bölünmüş kelime denetimi iki dilde ve dört ekran genişliğinde yapılır.
-- Her hız iddiası için önce-sonra ölçümü vardır; kötüleşen satırlar da yayımlanır.
+- Hız tablolarının hangi sürümde ölçüldüğü yazılıdır; kötüleşen satırlar da yayımlanır. Bu ölçümler son sürümde tekrarlanmadı.
 
-Komutlar, sayılar, tarihler ve hangi denetimin hangi sürümde koşulduğu [docs/EVIDENCE.md](docs/EVIDENCE.md) dosyasında. Bilinen eksikler: gerçek bir zemine AR yerleştirmesi doğrulanmadı, gerçek cihaz denemeleri son sürümde değil daha önceki bir sürümde yapıldı, hız ölçümleri taklit edilmiş ağ profilleriyle tek bir masaüstü bilgisayarda alındı, 3B modeller genel modellerdir. Tam liste: [docs/ENGINEERING.md](docs/ENGINEERING.md#5-known-limits).
+Komutlar, sayılar, tarihler ve hangi denetimin hangi sürümde koşulduğu [docs/EVIDENCE.md](docs/EVIDENCE.md) dosyasında. Bilinen eksikler: gerçek bir zemine AR yerleştirmesi doğrulanmadı, gerçek cihaz denemeleri son sürümde değil daha önceki bir sürümde yapıldı, hız ölçümleri daha önceki bir sürümde, taklit edilmiş ağ profilleriyle tek bir masaüstü bilgisayarda alındı, 3B modeller genel modellerdir. Tam liste: [docs/ENGINEERING.md](docs/ENGINEERING.md#5-known-limits).

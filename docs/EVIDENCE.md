@@ -4,7 +4,7 @@ The one place for build hashes, dated test rounds and the numbers that belong to
 
 - The hashes below are commits of the private working repository, not of this one. This repository holds published snapshots (section 2).
 - "kB" is 1,024 bytes, as the build prints it.
-- The final build is not described here yet: TODO(final): add the round for the final build (commit, date, counts, what was run on real devices), and update the "published build" lines of sections 1, 2 and 5.
+- The published build is `d3a3766` (2026-12-22): section 3.8 has its test round, section 3.9 its load times. Sections 3.1 to 3.7 describe older builds and are kept as history; their numbers do not describe the published one.
 
 ## 1. Builds, in order
 
@@ -25,6 +25,8 @@ Commit dates are those of the working repository.
 | `c9f0006` | 2026-12-21 | Language fade: the room build waits until the texts have faded |
 | `dc6ead6` | 2026-12-21 | Cold start: shader programs linked in parallel, room textures painted in a worker |
 | `98946e5` | 2026-12-21 | `dc6ead6` plus the section-cut and Dimensions-button fixes, plus a smoke-test fix (the loading still holds the light model back too). The code of the published snapshot `f68d296` |
+| `360bb47` | 2026-12-22 | The large revision: turbofan rebuilt from code, new surfaces and light, Hangar and Factory reworked, light tier for weak phone GPUs, simpler interface. Full test round (3.8) |
+| `d3a3766` | 2026-12-22 | Load order: the small model comes first on every visit; one shader per frame where compiling would block the page (3.9). The published build and the code of this snapshot |
 
 Other commits named in the documents: `d868525` (2026-12-19, light model first), `17f860b` (2026-12-19, scroll-driven casing dissolve), `4224e67` (2026-12-17, merge of the layout branch; a test round with reds, 3.1), `1dbe353` (2026-12-16, phone portrait framing, engine 23 % to 38 % of the screen height), `7ee6ad4` and `9c7a50f` (2026-12-18, Factory plinth and framing; real worker figure), `055ce85` (2026-12-19, the Hangar uses the same worker).
 
@@ -38,6 +40,7 @@ Other commits named in the documents: `d868525` (2026-12-19, light model first),
 | `91b66f0` | 2026-12-21 | `c9f0006` |
 | `2075193` | 2026-12-21 | `dc6ead6` |
 | `f68d296` | 2026-12-21 | `98946e5` |
+| this one | 2026-12-22 | `d3a3766` |
 
 The history of this repository is these snapshots. The working history (including the merge commits of the parallel packages) is private.
 
@@ -145,7 +148,7 @@ On `392e8c4`, one run: engine studio 53 to 54, explode 40, Hangar 58, pump 58 to
 
 **AR.** On the A32 (`a89d8a7`) the WebXR session starts, the camera works, the hint shows and closing returns to the page. The moved close button was seen and tapped in a real AR session on `68ee6b3`. iPad Safari opened and closed AR Quick Look on an earlier build. Placing the model on a real floor has not been confirmed. AR inside a cross-origin iframe and the Android Scene Viewer path are not verified (the Scene Viewer intent was removed after it closed on its own on the test phone).
 
-**Not run on a real device.** The header of `aa62ae9` (product chips under the title, centred Studio / Hangar switch) on the iPad: it was tried only at iPad sizes in Playwright WebKit and Chromium. Neither device has run `98946e5`; the iPad has not run `dc6ead6` either. The A32 opened `c9f0006` and `dc6ead6` for the cold-start comparison only (3.7). What came after `86864ec` and was not run on the devices: the story outlines, the header, the sideways-phone fix and the language-fade fix. TODO(final): list what the final dock layout was tried on, device by device.
+**Not run on a real device.** The header of `aa62ae9` (product chips under the title, centred Studio / Hangar switch) on the iPad: it was tried only at iPad sizes in Playwright WebKit and Chromium. Neither device had run `98946e5` when this round was written; the iPad had not run `dc6ead6` either. The A32 opened `c9f0006` and `dc6ead6` for the cold-start comparison only (3.7). What came after `86864ec` and was not run on the devices: the story outlines, the header, the sideways-phone fix and the language-fade fix.
 
 **Older device runs.** The A32 on `c1fa09c`: first model at 2.5, 1.2 and 1.6 s on cold loads, story scroll at 22 to 30 fps; a load time of 1.5 to 1.8 s is from an even earlier build. The iPad ran earlier builds: portrait intro overlap, free-view framing, touch size, hangar, airflow, pinch, hotspot cards, AR chooser and Quick Look open and close.
 
@@ -172,10 +175,55 @@ Samsung A32 (page served from the PC over USB, download cache off, the phone's s
 
 Picture: Hangar and Factory compared with `c9f0006`, no visible change (mean pixel difference 0.52 and 0.10 of 255; the differing pixels are moving edges and hotspot markers).
 
+### 3.8 `360bb47` and `d3a3766`, 2026-12-22, Windows
+
+Full round on `360bb47`, headless Chromium on the RTX 3060. Logs not kept in this repository.
+
+| Suite | Result |
+|---|---:|
+| Main suite, desktop part | 220/221 |
+| Main suite, layout and label fit | 95/95 |
+| Main suite, tour, mobile, story, airflow, use | 120/121 |
+| Main suite, behaviour, content, ideas, polish, interface, AR, dimensions, embed | 251/251 |
+| Main suite, scene and hangar | 81/81 |
+| Sales page | 10/10 |
+| Second product | 60/60 |
+| Product switch | 35/35 |
+| Light model | 22/22 |
+| Light tier for weak phone GPUs | 15/15 |
+| Scroll story | 64/64 |
+| Every part card of both products (`scripts/smoke-cards.mjs`) | 105/105 |
+| **All** | **1,078/1,080** |
+
+The two reds were a cross-fade on the intro screen and the fade of the housing in the tour (377 ms, limit 330). Other jobs loaded the PC at the time; both passed when repeated alone.
+
+`d3a3766` changes only `src/loader.ts` and `src/app/lod.ts`, so only the suites that touch loading and the model swap were repeated on it: light model 26/26 (four new checks: a fast link, with the model turned by hand and a part card open while the full model arrives), light tier 15/15, product switch 35/35, second product 60/60, scroll story 65/65, and the ideas, embed and content parts of the main suite 73/73. In the first run two checks were red and both faults were in the tests: a camera limit that did not allow for the opening camera move, and a wait that took the page's own address clean-up for the product switch. After the correction the light model passed twice and the second product three times.
+
+Not repeated on these builds: the full suites in Firefox and WebKit, and Lighthouse.
+
+### 3.9 Load order, `360bb47` against `d3a3766`, 2026-12-22
+
+On a fast connection the small and the full model arrive almost together. The page then took the visit for a cached one, skipped the small model and showed nothing until the full one was read and its shaders compiled. Now the small model always comes first.
+
+Windows PC, both builds from the same local server, turbofan, headless, a fresh profile for each cold open, builds alternated. Median, with the lowest and highest value in brackets. 10 cold and 5 warm opens per build.
+
+| Time to the first 3D frame | `360bb47` | `d3a3766` |
+|---|---:|---:|
+| Zen 1.27 (Firefox engine), cold | 3.78 s (3.72 to 3.88) | 1.27 s (1.20 to 1.39) |
+| Zen, warm | 2.98 s (2.97 to 3.01) | 0.57 s (0.55 to 0.58) |
+| Chrome 159, cold | 1.97 s (1.89 to 2.00) | 1.39 s (1.36 to 1.57) |
+| Chrome, warm | 0.44 s (0.43 to 0.47) | 0.31 s (0.30 to 0.34) |
+
+What got worse: the full model is complete later, by 0.32 s (Zen, cold), 0.37 s (Zen, warm), 0.31 s (Chrome, cold) and 0.13 s (Chrome, warm). While it is prepared the page can pause: the longest single pause was 0.33 to 0.40 s in headless Zen and up to 0.62 s in a visible Zen window (3 cold opens), 0.29 to 0.38 s in Chrome on a cold open. Compiling everything at once in Zen would have paused it for about 2.6 s; that is why it links one shader per frame.
+
+<!-- DEVICES: table of the final round goes here -->
+Real devices: not measured on `d3a3766` yet.
+
 ## 4. Live site checks
 
 - 2026-12-19: `/`, `/story/` and `/overview/` return 200; `model.glb` and `model-lite.glb` of both products come back with `content-encoding: br`; in Chromium, Firefox and WebKit both products, both rooms, the story page and the sales page show no console errors and no failed requests (no log kept).
 - 2026-12-21 (this documentation pass, status codes only): the viewer, `/overview/`, `/story/`, both promo video links and the turbofan's Sketchfab page return 200; the turbofan `model.glb` is served with `content-encoding: br`.
+- 2026-12-22, `d3a3766`: `/showroomv2/` returns 200 and its `index.html` is byte for byte the published file (sha256 starts with `1616096712e4`).
 
 ## 5. Initial JavaScript, per build
 
@@ -192,8 +240,9 @@ The build fails above 250 kB gzip (`scripts/size-report.mjs:23`). The value is t
 | `c9f0006` | 247.8 kB |
 | `dc6ead6` | 247.9 kB |
 | `98946e5` | 248.4 kB, headroom 1.6 kB |
+| `d3a3766` | 249.5 kB, headroom 0.5 kB |
 
-Headroom was 5.5 kB at `53b6002`, 4.3 kB at `f217f2e`, 2.2 kB at `c9f0006` and 2.1 kB at `dc6ead6`. The figure leaves out the lazy chunks (rooms, worker, pipework, see [ENGINEERING.md 1.6](ENGINEERING.md#16-initial-javascript-budget)). TODO(final): the figure of the final build.
+Headroom was 5.5 kB at `53b6002`, 4.3 kB at `f217f2e`, 2.2 kB at `c9f0006` and 2.1 kB at `dc6ead6`. The figure leaves out the lazy chunks (rooms, worker, pipework, see [ENGINEERING.md 1.6](ENGINEERING.md#16-initial-javascript-budget)).
 
 ## 6. Other recorded numbers
 
