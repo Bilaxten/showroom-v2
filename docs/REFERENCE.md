@@ -55,7 +55,7 @@ The camera frames the model's exact bounding box for any aspect ratio and for th
 
 ## product.json
 
-Text fields (`L` below) are either a string or `{ "en": "...", "tr": "..." }`. Vectors are `[x, y, z]` in model units.
+Text fields (`L` below) are `{ "en": "...", "tr": "..." }`; the validator asks for both languages. Vectors are `[x, y, z]` in model units.
 
 | Field | Meaning |
 |---|---|
@@ -221,7 +221,7 @@ Every visit starts on a small proxy model, also a warm visit and a fast link; th
 
 ## Light tier (weak phone GPUs)
 
-`index.html` picks the tier before it asks for model bytes: `?gpu=light|full`, else the choice remembered from an earlier visit (`localStorage` `sc-gpu`, 14 days), else mice and Apple devices get the full tier, and a list of older or small mobile GPUs, or little memory, gets the light tier. The light tier draws with cheaper lighting and vertex colours (`src/look/light.ts`) and never downloads the full model: the pump uses `model-mid.glb` (swapped in like the full one), the turbofan stays on its light model. A touch device on the full tier that stays slow lowers its resolution first and, if that is not enough, changes to the light tier (`src/loop.ts`). `scripts/smoke-light.mjs` checks the tier.
+`index.html` picks the tier before it asks for model bytes: `?gpu=light|full`, else the choice remembered from an earlier visit (`localStorage` `sc-gpu`, 14 days), else mice and Apple devices get the full tier, and a list of older or small mobile GPUs, or little memory, gets the light tier. The light tier draws with cheaper lighting and vertex colours (`src/look/light.ts`) and never downloads the full model: the pump uses `model-mid.glb` (swapped in like the full one), the turbofan stays on its light model. A touch device on the full tier that stays slow lowers its resolution first and, if that is not enough, changes to the light tier (`src/app/loop.ts`). `scripts/smoke-light.mjs` checks the tier.
 
 ## Water flow in the Factory, soft switch, lazy rooms
 
@@ -236,7 +236,7 @@ Every visit starts on a small proxy model, also a warm visit and a fast link; th
 - One timing token (`--dur`, 0.3 s) and one easing (in-out cubic) drive all UI motion; `prefers-reduced-motion` turns camera flights, explode and reveals into cuts and short fades and stops the intro rotation.
 - GLTFLoader and Meshopt are dynamic imports. Draco and KTX2 are imported (decoders copied to `public/vendor/` at build) only when the GLB's extension list asks for them, so the Meshopt-only sample never downloads them.
 - Phone first load: the product name is painted by the inline script in `index.html` as soon as `product.json` arrives. `node scripts/load-profile.mjs` replays a phone on Slow 4G with a 4x slower CPU and prints FCP and the time until the model is drawn; `node scripts/load-shots.mjs <dir> <tag>` saves settled-view screenshots for before/after checks.
-- On touch devices with a dense screen the resolution drops to 1 when frames stay slow (`src/loop.ts`).
+- On touch devices with a dense screen the resolution drops to 1 when frames stay slow (`src/app/loop.ts`).
 - Intro turn on time (`src/stage.ts`, `turnDt`): the slow turn of the intro runs on time, not on frames, with the frame time smoothed, so a 120 Hz screen turns at the same speed as a 60 Hz one and a late frame is made up over the next ones instead of in a leap.
 - Rooms are built in steps: the Hangar and the Factory (and the dressing of both) are built one merged group at a time, each in its own idle slot, so no single frame is held for long while the intro's model turns.
 - `npm run build` lists the initial-load and lazy files with raw and gzip sizes.

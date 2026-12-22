@@ -4,7 +4,7 @@
 
 A browser-based 3D product page for machine makers: a visitor turns a machine, takes it apart, looks inside it and asks for a quote, in English or Turkish.
 
-**[Live demo](https://bilaxten.art/showroomv2/)** · [Sales page](https://bilaxten.art/showroomv2/overview/) · Video, 30 s: [English](https://drive.google.com/open?id=1WRpI7T-jt-hS7t1fmCwHijKxCkguwllF) · [Turkish](https://drive.google.com/open?id=1KjpSbzhG6eu7OekIIMJkKefcVwO1hSRN) · [Türkçe özet](README.tr.md)
+**[Live demo](https://bilaxten.art/showroomv2/)** · [Sales page](https://bilaxten.art/showroomv2/overview/) · [Türkçe özet](README.tr.md) · Video, 30 s: [English](https://drive.google.com/open?id=1WRpI7T-jt-hS7t1fmCwHijKxCkguwllF) · [Turkish](https://drive.google.com/open?id=1KjpSbzhG6eu7OekIIMJkKefcVwO1hSRN)
 
 Two machines are included, a turbofan engine and a pump set. The code is Vite, TypeScript and three.js, with no UI framework. A machine maker supplies one 3D model (GLB) and one `product.json`; the page, the tour, the part cards, the configurator and the language switch come from that data. The project was built with Claude Code; "How it was built" says how.
 
@@ -50,7 +50,7 @@ flowchart TD
 - **Tests once, at the end.** A package is built completely first, then `./t fast` runs once. The lead runs `./t full` once per round. Slow suites do not run after every small edit.
 - **Looking at the output.** Visual changes are rendered by scripts and read as screenshots or frame strips (`scripts/*-sheet.mjs`, `scripts/story-clip.mjs`).
 - **Publishing is one script**, `scripts/publish-site.sh`, followed by a check that the live files match the build.
-- **What a person decided**, as the documents record it: that no loading text or spinner is shown while the full model arrives, that the wing appears only in the Hangar, that a 1.8 m person gives the scale, that 10 Mbit/s counts as a medium connection, that quote requests go to the maker's own mail or form with no backend, that every real-machine figure needs an official source, and that red test logs stay in the evidence.
+- **What a person decided**, as the documents record it: that no loading text or spinner is shown while the full model arrives, that the wing appears only in the Hangar, that a 1.8 m person gives the scale, that 10 Mbit/s counts as a medium connection, that quote requests go to the maker's own mail or form with no backend, that every real-machine figure needs an official source, and that red test results are reported with their counts, not hidden.
 
 What this does not prove: the logs of the agent sessions are not published. The description rests on the scripts, the commit messages and the notes in `docs/`.
 
@@ -63,7 +63,7 @@ What this does not prove: the logs of the agent sessions are not published. The 
 | Two test tiers: `fast` (type check, build, seven browser suites) and `full` (fast plus Lighthouse) | `./t list`, `./t fast` |
 | The same suite runs in three browser engines, and was tried on a real Android phone and a real iPad | `BROWSER=firefox node scripts/smoke.mjs`, `BROWSER=webkit node scripts/smoke.mjs`; devices and dates in [EVIDENCE.md](docs/EVIDENCE.md#36-real-devices-build-86864ec-2026-12-21) |
 | No label is clipped or split across lines, in English and Turkish, at 360, 390, 820 and 1280 px | `SMOKE_ONLY=fit node scripts/smoke.mjs` after `npm run build` |
-| Each speed claim has a before and after measurement, including the rows that got worse | `node scripts/speed-profile.mjs --profiles desktop,medium,3g,phone --runs 3 --no-switch`; tables in [ENGINEERING.md](docs/ENGINEERING.md#1-speed) |
+| Each speed change has a before and after measurement, including the rows that got worse (the download tables are from an earlier build) | `node scripts/speed-profile.mjs --profiles desktop,medium,3g,phone --runs 3 --no-switch`; tables in [ENGINEERING.md](docs/ENGINEERING.md#1-speed) |
 | Every third-party asset is listed with author and licence | `public/env/README.txt`, [Credits](#credits-and-licences) |
 
 The last full round (2026-12-22, headless Chromium) ran on the build just before the published one: 1,078 of 1,080 checks passed. The two reds were timing checks measured while other jobs loaded the PC; both passed when repeated alone. The published build changes only the load order, and the suites that touch loading and the model swap were run again on it. Firefox and WebKit were last run in full on an earlier build. All hashes, dates and per-build numbers are in [docs/EVIDENCE.md](docs/EVIDENCE.md).
@@ -82,6 +82,8 @@ Details, optional blocks and what is not yet data: [docs/ADDING-A-PRODUCT.md](do
 
 ## Run it
 
+Built with Node 26. The browser suites need Playwright's browsers once (`npx playwright install`), and `./t` needs a bash shell.
+
 ```sh
 npm ci
 npm run dev        # dev server
@@ -97,22 +99,22 @@ The sales page (`overview/`) reads its contact address from `VITE_CONTACT_EMAIL`
 - **AR on a real floor is not confirmed.** On an Android phone the AR session starts, the camera works and closing returns to the page; placing the model on a real floor was not seen. AR inside an embedded frame is not verified.
 <!-- DEVICES: replace with the final round -->
 - **Real devices.** The full touch runs on an Android phone and an iPad were done on an earlier build ([EVIDENCE.md](docs/EVIDENCE.md#36-real-devices-build-86864ec-2026-12-21)), not on the published one.
-- **Speed numbers are emulated**, on one desktop PC. The first live model is under 5 s on every profile tried, on Fast 3G by only 0.2 s; the full model arrives later than it would without the light first model.
+- **The slow-network numbers are emulated**, on one desktop PC, and were measured on an earlier build, not the published one. There the first live model appeared in under 5 s on every profile tried, on Fast 3G by only 0.2 s. The full model arrives later than it would without the light first model. Load times of the published build: [EVIDENCE.md](docs/EVIDENCE.md#39-load-order-360bb47-against-d3a3766-2026-12-22).
 - **The 3D models are generic.** The turbofan is our own approximation from public pictures and a public model, not the real engine; real-machine figures appear only as separate, sourced blocks. Airflow and water flow are drawn along computed paths, not simulated.
-- **No backend.** A quote request opens the maker's mail client or form.
+- **No backend.** A quote request opens the maker's mail client or form; in the live demo, which has no maker behind it, it opens a short note instead.
 
 The complete list is in [ENGINEERING.md](docs/ENGINEERING.md#5-known-limits).
 
 ## Credits and licences
 
 - Code: MIT (`LICENSE`). three.js, gltf-transform and Vite: MIT.
-- Fonts Inter, Barlow Condensed and JetBrains Mono: SIL OFL 1.1, bundled in `src/fonts/` with their licence texts.
+- Fonts: [Inter](https://github.com/rsms/inter), [Barlow Condensed](https://github.com/jpt/barlow) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), each by its project authors, SIL OFL 1.1, bundled in `src/fonts/` with their licence texts.
 - Turbofan model: "Roll Royce Trent XWB Engine" by hakai315 ([Sketchfab](https://sketchfab.com/3d-models/roll-royce-trent-xwb-engine-f9bf20b45f64400a98d2d5ec7ec2bfce)), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified: our own rebuild, generated from code (`scripts/model/turbofan/`) after the proportions of that model. The title is as published; the engine is the Rolls-Royce Trent XWB. This project is not affiliated with Rolls-Royce. The credit is in the corner line, About, `product.json` and the PNG export.
 - Pump set model: original work, generated by `scripts/model/build-pump-set.mjs`, MIT.
 - Scale figure in the Hangar and the Factory: "Construction Worker" by katelaruine ([Sketchfab](https://sketchfab.com/3d-models/construction-worker-9075b0deb11b40bca7f5ce8a8e7b63cb)), [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/), modified: one pose baked, rig dropped, recoloured, optimised (`scripts/bake-worker.mjs`).
 - Studio light: made in code (`src/studioEnv.ts`), no downloaded image. Nine Poly Haven CC0 models in `public/env/hangar-props.glb`, each credited by name and URL in `public/env/README.txt`.
-- The ground equipment and room dressing of the Hangar and the Factory, and the rooms themselves, are original work generated in code (MIT).
-- Draco and Basis Universal decoders are copied from three.js into `public/vendor/` at build time (git-ignored) and fetched only if a model needs them; the shipped models use neither. The meshopt decoder comes from the three.js examples. They keep the licences of the three.js distribution.
+- The ground equipment and room dressing of the Hangar and the Factory, and the rooms themselves, are original work generated in code (MIT), apart from the Poly Haven models above.
+- Draco and Basis Universal decoders are copied from three.js into `public/vendor/` at build time (git-ignored) and fetched only if a model needs them; the shipped models use neither. Draco (Google) and Basis Universal (Binomial) are under Apache-2.0. The meshopt decoder is part of meshoptimizer by Arseny Kapoulkine, MIT, taken from the three.js examples.
 - The MIT licence covers the code and the original work only. Third-party models and images keep their own licences; the screenshots and posters in `docs/media/`, `public/poster/`, `public/overview/` and `public/og.png` show those models and carry the same credits.
 
 ## Documents

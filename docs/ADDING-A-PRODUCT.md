@@ -1,6 +1,6 @@
 # Adding a product
 
-A product is a folder: `public/products/<id>/model.glb` plus `public/products/<id>/product.json`, listed in `public/products/index.json`. No code change is needed to load it, switch to it, tour it or explode it. The second product, the pump set, was added this way, and its configurator, environments and flow layer were later added as data too. The scroll story page (`story/?product=<id>`) works for any product without changes.
+A product is a folder: `public/products/<id>/model.glb` plus `public/products/<id>/product.json`, listed in `public/products/index.json`. No code change is needed to load it, switch to it, tour it or explode it. The second product, the pump set, was added this way, and its configurator is data too; its factory room and water flow needed code. The scroll story page (`story/?product=<id>`) works for any product without changes.
 
 What the build does for you: `npm run build` runs `scripts/validate-product.mjs` first and stops on any error, so a broken product file fails the build instead of showing up in the browser. It checks, against the product's own GLB, that every node, material and variant name you refer to exists. The same `prebuild` step runs `scripts/make-lite.mjs`, which writes the product's light first-open model (`model-lite.glb`) next to `model.glb`.
 

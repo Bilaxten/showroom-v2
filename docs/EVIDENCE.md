@@ -80,7 +80,7 @@ Lighthouse on `c1fa09c`, same way, same machine: 89, LCP 3.65 s, so the later ch
 - `scroll.txt`: "each leader ends on a visible surface of the part it names (ray)", measured `["fan","compressor_hp",null]`. Other jobs loaded the machine. Two repeats of the suite right after, on the same code, passed 64/64. The red log is kept instead of a clean one.
 - `webkit.txt`: "no console errors or warnings". The message is Safari's warning that a preloaded font (Inter, Barlow Condensed, JetBrains Mono) was not used within a few seconds of the load event. It is a console warning about preload timing; the other 429 checks pass.
 
-### 3.4 `a89d8a7`, same day (recorded as "same day"; the day named for `f217f2e` is 2026-12-19), macOS
+### 3.4 `a89d8a7`, 2026-12-19, macOS
 
 The change touches only the pump casing model, its water path and its poster images. Repeated on it in Chromium, logs not kept: second product 60/60, light model 22/22, product switch 33/33, scroll story 64/64, `SMOKE_ONLY=ui,content,story` of the main suite 115/115. The full main suite, Firefox, WebKit and Lighthouse were not repeated.
 
@@ -171,7 +171,7 @@ Windows PC, headless Chromium, cold cache, local server, 2 runs each:
 
 0 means no gap above the 50 ms threshold.
 
-Samsung A32 (page served from the PC over USB, download cache off, the phone's shader cache not cleared), 3 runs each, published build against `c9f0006`: longest gap while opening, engine 567 to 666 ms before and 300 to 417 ms after, pump 750 to 1150 ms before and 283 to 684 ms after. After opening, the engine's gaps are about the same (150 to 183 ms before, 117 to 250 ms after). The Hangar is ready after about 12 s on both builds.
+Samsung A32 (page served from the PC over USB, download cache off, the phone's shader cache not cleared), 3 runs each, the build published then against `c9f0006`: longest gap while opening, engine 567 to 666 ms before and 300 to 417 ms after, pump 750 to 1150 ms before and 283 to 684 ms after. After opening, the engine's gaps are about the same (150 to 183 ms before, 117 to 250 ms after). The Hangar is ready after about 12 s on both builds.
 
 Picture: Hangar and Factory compared with `c9f0006`, no visible change (mean pixel difference 0.52 and 0.10 of 255; the differing pixels are moving edges and hotspot markers).
 

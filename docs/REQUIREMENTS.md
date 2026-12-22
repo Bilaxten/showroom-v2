@@ -15,15 +15,15 @@ Delivery items: live link https://bilaxten.art/showroomv2/ · repository: this o
 | 7 | Live on a public link (Vercel, Netlify, GitHub Pages or similar) | https://bilaxten.art/showroomv2/ (static build on Vercel), sales page at https://bilaxten.art/showroomv2/overview/. One script publishes and checks that the live files match the build. Live checks and their dates: [EVIDENCE.md 4](EVIDENCE.md#4-live-site-checks) | `scripts/publish-site.sh`; `curl -sI https://bilaxten.art/showroomv2/`; `curl -sI -H 'Accept-Encoding: br, gzip' https://bilaxten.art/showroomv2/products/turbofan/model.glb` |
 | 8 | Code in a public GitHub repository | This repository, MIT licensed | `LICENSE` |
 | 9 | 30-second, 1920x1080 MP4 promo video for a machine company | [English](https://drive.google.com/open?id=1WRpI7T-jt-hS7t1fmCwHijKxCkguwllF) · [Turkish](https://drive.google.com/open?id=1KjpSbzhG6eu7OekIIMJkKefcVwO1hSRN): 30.000 s, 1920x1080, 30 fps, H.264 + AAC, in English and in Turkish | `ffprobe -v error -show_entries stream=width,height,r_frame_rate,duration,codec_name -of default=nw=1 <file>.mp4` |
-| 10 | No client data is given or used | None used | search the repository: no such data, assets or code |
+| 10 | No client data is given or used | None used | all models, fonts and images are listed in [Credits](../README.md#credits-and-licences) |
 
 ## Beyond the requirements
 
-What the requirements did not ask for, and what a typical web 3D viewer (a model-viewer element or an embedded model host) does not give you out of the box. A model-viewer or embed solution gives: orbit, zoom, a fixed set of annotations, AR on some devices, a poster. What we built on top:
+Features the requirements did not ask for.
 
 | Beyond | Why it matters to a machine maker | Evidence |
 |---|---|---|
-| Two products and a switch of under 0.2 s once the hidden copy is ready (timings: [EVIDENCE.md 6](EVIDENCE.md#6-other-recorded-numbers)) | shows it is a platform, not one demo | `src/app/peer.ts`, `src/app/switcher.ts`; `scripts/speed-soft.mjs`; `scripts/smoke-switch.mjs` |
+| Two products and a switch of under 0.2 s once the hidden copy is ready (timings: [EVIDENCE.md 6](EVIDENCE.md#6-other-recorded-numbers)) | a maker with several machines needs one page | `src/app/peer.ts`, `src/app/switcher.ts`; `scripts/speed-soft.mjs`; `scripts/smoke-switch.mjs` |
 | Product chips under the header title are the switcher; "Parts / Configure" tabs; one Share menu with Embed; one "Help & about" menu; a short part card with "Technical details"; the quote button stays in the header on a phone | a buyer finds each action in one place | `src/app/switcher.ts`, `src/app/configure.ts`, `src/app/share.ts`, `src/app/helpmenu.ts`, `src/app/cards.ts`, `src/ui3.css` |
 | A product is data: GLB + validated `product.json`, both languages enforced | new product without code | [ADDING-A-PRODUCT.md](ADDING-A-PRODUCT.md); `scripts/validate-product.mjs` |
 | A light tier for weak phone GPUs: cheaper lighting, a smaller model, no second download of the full one | the page stays usable on a cheap phone | `src/look/light.ts`, `scripts/smoke-light.mjs` |
@@ -37,6 +37,6 @@ What the requirements did not ask for, and what a typical web 3D viewer (a model
 | AR on capable phones, two sizes | see it in the buyer's space | `src/app/ar.ts`, `src/app/xr.ts` |
 | Embed mode with a snippet generator, accent colour and transparent background | drop into the manufacturer's own site | `src/app/embed.ts`, `src/app/embedConfig.ts` |
 | English and Turkish with locale number formats | the target market is Turkish and international | `src/i18n.ts`, `src/format.ts` |
-| A light first model, studio light and surfaces made in code (no downloads for them), a measured performance budget enforced in the build, and a published harness | speed is checked, not claimed | `scripts/make-lite.mjs`, `scripts/size-report.mjs`, `scripts/speed-profile.mjs` |
+| A light first model, studio light and surfaces made in code (no downloads for them), a measured performance budget enforced in the build, and a published harness | a slower page fails the build | `scripts/make-lite.mjs`, `scripts/size-report.mjs`, `scripts/speed-profile.mjs` |
 | Automated QA: 22 smoke scripts, a label-fit check at four widths in two languages, three browser engines, real devices (A32 and iPad Air 4), independent model critiques, licence audit | the process behind the product | [ENGINEERING.md section 4](ENGINEERING.md#4-quality-operations) |
 | A bilingual sales page that loads no three.js until asked | the product's own landing page | `overview/`, `scripts/smoke-landing.mjs` |

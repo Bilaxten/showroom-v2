@@ -33,7 +33,7 @@ CACHE=immutable node scripts/speed-profile.mjs --profiles 3g,phone --runs 2   # 
 LH_RUNS=3 node scripts/lighthouse.mjs                             # Lighthouse mobile, medians
 ```
 
-The published version is measured the same way from a build of its commit; `docs/evidence/speed/before.md` is that run. Caveat recorded in `after.md`: the PC was loaded by other jobs during some runs, so absolute numbers carry noise of about 100 ms, more on the 3g and phone cold runs.
+The version published before that (`cd1dcbe`) is measured the same way from a build of its commit; `docs/evidence/speed/before.md` is that run. Caveat recorded in `after.md`: the PC was loaded by other jobs during some runs, so absolute numbers carry noise of about 100 ms, more on the 3g and phone cold runs.
 
 ### 1.2 Results
 
@@ -41,7 +41,7 @@ The published version is measured the same way from a build of its commit; `docs
 
 Cold open, interactive. These tables are from the speed run ([EVIDENCE.md 3.2](EVIDENCE.md#32-download-speed-the-speed-run)). Sources: `docs/evidence/final/speed.txt`, `docs/evidence/speed/before.md` (published version).
 
-| Profile | Published | Speed run: first live model | Speed run: full model in place |
+| Profile | Previous version (`cd1dcbe`) | Speed run: first live model | Speed run: full model in place |
 |---|---:|---:|---:|
 | desktop | 527 ms | 288 ms | 288 ms |
 | medium | not measured | 865 ms | 1.21 s |
@@ -51,7 +51,7 @@ Cold open, interactive. These tables are from the speed run ([EVIDENCE.md 3.2](E
 
 Warm open (second visit), interactive:
 
-| Profile | Published | Speed run |
+| Profile | Previous version (`cd1dcbe`) | Speed run |
 |---|---:|---:|
 | desktop | 641 ms | 201 ms |
 | medium | not measured | 379 ms |
@@ -75,7 +75,7 @@ The requirement says "first open under 5 seconds on a medium-speed connection". 
 
 - 10 Mbit/s, speed run (build `53b6002`, not the current one): first live model 0.87 s, full model 1.21 s; with the phone CPU profile 1.50 s and 2.02 s. All under 5 s.
 - Fast 3G and slow phone, first live model: 4.81 s and 4.35 s, under 5 s. The margin on Fast 3G is 0.2 s, inside the noise of this harness. The full model is above 5 s on both (7.46 s, 6.65 s).
-- The published version's `before.md` has no 10 Mbit/s profile. An older baseline from the version 1 build (headless Chromium with a GPU, RTX 3060, 10 Mbit/s down, 5 up, 40 ms RTT, median of 3, brotli) read ready at 1.9 s on desktop and 3.0 s on a simulated phone (4x CPU). A second measurement of v1 on another machine (Apple M5 Pro, a server without GLB compression) read 4.07 s on desktop and 7.06 s on the phone proxy, and 4.30 s with a brotli server that compresses the GLB. That spread is why the harness serves with the live host's headers and why the README's deployment advice is to verify `content-encoding: br` on the `.glb` with `curl -sI`.
+- The previous version's `before.md` has no 10 Mbit/s profile. An older baseline from the version 1 build (headless Chromium with a GPU, RTX 3060, 10 Mbit/s down, 5 up, 40 ms RTT, median of 3, brotli) read ready at 1.9 s on desktop and 3.0 s on a simulated phone (4x CPU). A second measurement of v1 on another machine (Apple M5 Pro, a server without GLB compression) read 4.07 s on desktop and 7.06 s on the phone proxy, and 4.30 s with a brotli server that compresses the GLB. That spread is why the harness serves with the live host's headers and why the deployment advice in [REFERENCE.md](REFERENCE.md) is to verify `content-encoding: br` on the `.glb` with `curl -sI`.
 
 ### 1.4 The trade-off of the light model
 
@@ -90,7 +90,7 @@ The cost of a light model is that the full one arrives later, because both and t
 
 The swap (`src/app/lod.ts`, `Rig.prepare`, `Rig.swapParts`) is sliced: materials are prepared over a few frames, shaders are compiled ahead with `renderer.compileAsync`, then the parts go in over three frames in groups. Where the browser has no `KHR_parallel_shader_compile` (Firefox), one shader is compiled per frame first, so no single frame links them all. On build `53b6002`, the worst frame around the swap (`swapGap` in `speed.txt`; values in [EVIDENCE.md 6](EVIDENCE.md#6-other-recorded-numbers)) was above 50 ms for one frame on the two phone-CPU profiles, and `after.md` records 139 to 167 ms for a one-task swap; a frame strip is `docs/evidence/speed/lite-strip.png`.
 
-**Light tier.** `index.html` sorts devices into two tiers before any model byte: weak mobile GPUs (a name list) or little memory get the light one, which draws with cheaper lighting and vertex colours (`src/look/light.ts`) and never downloads the full model. The pump then uses `model-mid.glb`; the turbofan stays on its light model. A touch device on the full tier that stays slow lowers its resolution and then changes to the light tier (`src/loop.ts`). Check: `scripts/smoke-light.mjs`.
+**Light tier.** `index.html` sorts devices into two tiers before any model byte: weak mobile GPUs (a name list) or little memory get the light one, which draws with cheaper lighting and vertex colours (`src/look/light.ts`) and never downloads the full model. The pump then uses `model-mid.glb`; the turbofan stays on its light model. A touch device on the full tier that stays slow lowers its resolution and then changes to the light tier (`src/app/loop.ts`). Check: `scripts/smoke-light.mjs`.
 
 On Data Saver or a 2g connection the light model is fetched first and the full model starts only after it; embeds use the same path. `scripts/smoke-lite.mjs` covers the swap: light model first, invisible swap with no camera change, no loading text, Inspect and a part card working before the swap, Save PNG queued until the swap, and a full model that never arrives leaving a working viewer.
 
@@ -228,7 +228,7 @@ Method for visual decisions: render, look at the screenshots or frames, let othe
 
 22 scripts match `scripts/smoke*.mjs`: `smoke` (orbit, explode, hotspots, tour, view modes, language, hash links, phone), `smoke-ui`, `smoke-layout`, `smoke-fit`, `smoke-content`, `smoke-scene`, `smoke-story`, `smoke-hangar`, `smoke-dims`, `smoke-embed`, `smoke-ar`, `smoke-polish`, `smoke-ideas`, `smoke-behaviour`, `smoke-use`, `smoke-landing`, `smoke-product2`, `smoke-switch`, `smoke-lite`, `smoke-light`, `smoke-scroll`, `smoke-cards`. Each check prints `ok` or `FAIL` with measured values, for example the 44 px touch-target check prints the sizes it measured.
 
-Results by build, the reds and the earlier red rounds: [EVIDENCE.md 3](EVIDENCE.md#3-test-rounds-in-order). A log of only greens is not evidence, which is why the red logs stay.
+Results by build, the reds and the earlier red rounds: [EVIDENCE.md 3](EVIDENCE.md#3-test-rounds-in-order). A list of only greens is not evidence, which is why red results stay in it.
 
 ### 4.3 Three browser engines
 
@@ -263,7 +263,7 @@ Fixes that came out of the device runs on earlier builds, apart from those in EV
 
 Independent review by other AI models, given screenshots and a rubric and not the build history:
 
-- **v1 critique, two models.** Ranked change lists that became the v2 plan. The README's list of changes names the commit for each; the review texts themselves are not published.
+- **v1 critique, two models.** Ranked change lists that became the v2 plan. The review texts themselves are not published.
 - **Factory critique, two models** (texts written in Turkish, kept in the owner's working notes, not in this repository). Both judged the first Factory a regression against Studio. Their points: the scale mannequin reads as plastic and steals the shot, the plinth is too light in X-ray and exploded views, a tank silhouette runs behind the headline, the pump is framed too small, edges clip on iPad and phone. Two later commits answered the points about the mannequin, plinth and framing and brought back a scale figure as a lit, baked worker model ([EVIDENCE.md 1](EVIDENCE.md#1-builds-in-order)). The Hangar now uses that same worker, so the engine and the pump are shown against one figure.
 - **QA sweeps.** `qa2` (101 screenshots, fixes listed with their commits) and `qa3` (real devices). Items left open are listed with their severity in the punchlists, not removed.
 
