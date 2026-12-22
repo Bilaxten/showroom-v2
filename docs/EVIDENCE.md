@@ -216,8 +216,19 @@ Windows PC, both builds from the same local server, turbofan, headless, a fresh 
 
 What got worse: the full model is complete later, by 0.32 s (Zen, cold), 0.37 s (Zen, warm), 0.31 s (Chrome, cold) and 0.13 s (Chrome, warm). While it is prepared the page can pause: the longest single pause was 0.33 to 0.40 s in headless Zen and up to 0.62 s in a visible Zen window (3 cold opens), 0.29 to 0.38 s in Chrome on a cold open. Compiling everything at once in Zen would have paused it for about 2.6 s; that is why it links one shader per frame.
 
-<!-- DEVICES: table of the final round goes here -->
-Real devices: not measured on `d3a3766` yet.
+<!-- DEVICES: rows of iPad Chrome, A32 and the Windows PC are still missing -->
+**On real devices and browsers, live site, `d3a3766`, 2026-12-22.** Turbofan, 10 cold opens per row (first visit, empty cache), none failed. Time from the start of the navigation to the first 3D frame. Some of the devices were measured at the same time, on two different networks.
+
+| Device | Browser | Connection | Median | Lowest to highest |
+|---|---|---|---:|---:|
+| MacBook, M5 Pro, macOS 27.3 | Chrome 158 | Ethernet | 0.72 s | 0.66 to 1.01 s |
+| same | Zen 1.27 (Firefox engine) | Ethernet | 0.68 s | 0.52 to 1.42 s |
+| same | Safari 27.3 | Ethernet | 0.66 s | 0.57 to 3.45 s |
+| Galaxy S25 FE, Android 17 | Chrome 151 | Wi-Fi | 1.10 s | 1.01 to 1.46 s |
+| same | Firefox 162 | Wi-Fi | 0.99 s | 0.85 to 1.21 s |
+| iPad Air 4, iPadOS 27.3 | Safari | Wi-Fi | 0.9 s | 0.9 to 1.0 s |
+
+The 3.45 s in Safari is one open with a late first paint; it is kept. On the iPad the value was read from the page's own About dialog, in steps of 0.1 s.
 
 ## 4. Live site checks
 
