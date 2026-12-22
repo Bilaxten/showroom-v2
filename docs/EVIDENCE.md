@@ -232,6 +232,8 @@ What got worse: the full model is complete later, by 0.32 s (Zen, cold), 0.37 s 
 | Windows PC, RTX 3060 | Chrome 159 | Ethernet | 1.55 s | 1.40 to 1.62 s |
 | same | Zen 1.27 (Firefox engine) | Ethernet | 1.64 s | 1.54 to 1.85 s |
 
+The MacBook and S25 FE rows were measured by a second session, on the Mac; the other rows by a session on the Windows PC. The raw rows of this table are not in this repository.
+
 The 3.45 s in Safari is one open with a late first paint; it is kept. On the Windows PC the browser window was hidden and drew on the GPU. On the iPad the value was read from the page's own About dialog, in steps of 0.1 s; when the full model was in could not be read there. Mean time until the full model was in: 2.4 s in Chrome and 4.5 s in Zen on the Windows PC, 2.9 s in Chrome and 2.6 s in Firefox on the A32, 1.0 s, 1.3 s and 1.2 s in Chrome, Zen and Safari on the MacBook, 1.9 s in both browsers on the S25 FE. The commit after `d3a3766` changes only the texts with these numbers, two pictures of the sales page and the checks for them.
 
 ## 4. Live site checks
