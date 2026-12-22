@@ -257,7 +257,7 @@ A short bilingual (TR/EN) product page for machine manufacturers, served at `<ba
 
 - Screenshots in `public/overview/img/` come from the real build: `npm run build && node scripts/landing-shots.mjs` (the AR shot fakes only the WebXR capability check, so the real AR chooser shows).
 - The contact in the **Request a demo** mailto and the address line come from the build-time variable `VITE_CONTACT_EMAIL` (`MAIL` in `overview/landing.ts`, set in `.env.local` or in the shell, template in `.env.example`). Without it the page shows the placeholder `demo@example.com`, which is not a real mailbox. The subject is pre-filled per language.
-- The numbers on the page (about 1 MB, 1 to 2 s) were measured on the live site on 18 December 2026, on an earlier build; they are not repeated on the current one. Change them only after measuring again.
+- The times on the page were measured on the live site on 22 December 2026 (build `d3a3766`), with the conditions in the small print; the table is in [EVIDENCE.md 3.9](EVIDENCE.md#39-load-order-360bb47-against-d3a3766-2026-12-22). Change them only after measuring again.
 - `scripts/landing-review.mjs <dir>` writes full-page shots at 1440, 820 and 390 plus a sheet; `scripts/smoke-landing.mjs` (part of `./t fast`) checks no console errors, no viewer/three.js request before the click, the mailto subject and the language toggle.
 - `scripts/publish-site.sh` sets the absolute og:url, og:image and canonical for both pages.
 

@@ -97,8 +97,7 @@ The sales page (`overview/`) reads its contact address from `VITE_CONTACT_EMAIL`
 ## Known limits
 
 - **AR on a real floor is not confirmed.** On an Android phone the AR session starts, the camera works and closing returns to the page; placing the model on a real floor was not seen. AR inside an embedded frame is not verified.
-<!-- DEVICES: replace with the final round -->
-- **Real devices.** The full touch runs on an Android phone and an iPad were done on an earlier build ([EVIDENCE.md](docs/EVIDENCE.md#36-real-devices-build-86864ec-2026-12-21)), not on the published one.
+- **Touch runs are from an earlier build.** The full touch runs on an Android phone and an iPad were done on an earlier build ([EVIDENCE.md](docs/EVIDENCE.md#36-real-devices-build-86864ec-2026-12-21)). On the published one only the load time was measured on real devices: the first 3D view appears after 0.7 s on a MacBook and 2.3 s on the slowest phone, a Samsung A32 (medians in Chrome, first visit; [all devices](docs/EVIDENCE.md#39-load-order-360bb47-against-d3a3766-2026-12-22)).
 - **The slow-network numbers are emulated**, on one desktop PC, and were measured on an earlier build, not the published one. There the first live model appeared in under 5 s on every profile tried, on Fast 3G by only 0.2 s. The full model arrives later than it would without the light first model. Load times of the published build: [EVIDENCE.md](docs/EVIDENCE.md#39-load-order-360bb47-against-d3a3766-2026-12-22).
 - **The 3D models are generic.** The turbofan is our own approximation from public pictures and a public model, not the real engine; real-machine figures appear only as separate, sourced blocks. Airflow and water flow are drawn along computed paths, not simulated.
 - **No backend.** A quote request opens the maker's mail client or form; in the live demo, which has no maker behind it, it opens a short note instead.

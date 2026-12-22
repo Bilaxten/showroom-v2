@@ -216,7 +216,6 @@ Windows PC, both builds from the same local server, turbofan, headless, a fresh 
 
 What got worse: the full model is complete later, by 0.32 s (Zen, cold), 0.37 s (Zen, warm), 0.31 s (Chrome, cold) and 0.13 s (Chrome, warm). While it is prepared the page can pause: the longest single pause was 0.33 to 0.40 s in headless Zen and up to 0.62 s in a visible Zen window (3 cold opens), 0.29 to 0.38 s in Chrome on a cold open. Compiling everything at once in Zen would have paused it for about 2.6 s; that is why it links one shader per frame.
 
-<!-- DEVICES: rows of iPad Chrome, A32 and the Windows PC are still missing -->
 **On real devices and browsers, live site, `d3a3766`, 2026-12-22.** Turbofan, 10 cold opens per row (first visit, empty cache), none failed. Time from the start of the navigation to the first 3D frame. Some of the devices were measured at the same time, on two different networks.
 
 | Device | Browser | Connection | Median | Lowest to highest |
@@ -227,8 +226,13 @@ What got worse: the full model is complete later, by 0.32 s (Zen, cold), 0.37 s 
 | Galaxy S25 FE, Android 17 | Chrome 151 | Wi-Fi | 1.10 s | 1.01 to 1.46 s |
 | same | Firefox 162 | Wi-Fi | 0.99 s | 0.85 to 1.21 s |
 | iPad Air 4, iPadOS 27.3 | Safari | Wi-Fi | 0.9 s | 0.9 to 1.0 s |
+| same | Chrome 158 | Wi-Fi | 0.8 s | 0.7 to 1.0 s |
+| Galaxy A32, Android 16 | Chrome 159 | Wi-Fi | 2.28 s | 2.14 to 2.66 s |
+| same | Firefox 162 | Wi-Fi | 1.93 s | 1.67 to 2.61 s |
+| Windows PC, RTX 3060 | Chrome 159 | Ethernet | 1.55 s | 1.40 to 1.62 s |
+| same | Zen 1.27 (Firefox engine) | Ethernet | 1.64 s | 1.54 to 1.85 s |
 
-The 3.45 s in Safari is one open with a late first paint; it is kept. On the iPad the value was read from the page's own About dialog, in steps of 0.1 s.
+The 3.45 s in Safari is one open with a late first paint; it is kept. On the Windows PC the browser window was hidden and drew on the GPU. On the iPad the value was read from the page's own About dialog, in steps of 0.1 s; when the full model was in could not be read there. Mean time until the full model was in: 2.4 s in Chrome and 4.5 s in Zen on the Windows PC, 2.9 s in Chrome and 2.6 s in Firefox on the A32, 1.0 s, 1.3 s and 1.2 s in Chrome, Zen and Safari on the MacBook, 1.9 s in both browsers on the S25 FE. The commit after `d3a3766` changes only the texts with these numbers, two pictures of the sales page and the checks for them.
 
 ## 4. Live site checks
 
