@@ -66,7 +66,7 @@ What this does not prove: the logs of the agent sessions are not published. The 
 | Each speed change has a before and after measurement, including the rows that got worse (the download tables are from an earlier build) | `node scripts/speed-profile.mjs --profiles desktop,medium,3g,phone --runs 3 --no-switch`; tables in [ENGINEERING.md](docs/ENGINEERING.md#1-speed) |
 | Every third-party asset is listed with author and licence | `public/env/README.txt`, [Credits](#credits-and-licences) |
 
-The last full round (2026-12-22, headless Chromium) ran on `360bb47`, two builds before the published one: 1,078 of 1,080 checks passed. The two reds were timing checks measured while other jobs loaded the PC; both passed when repeated alone. The published build changes only the load order, and the suites that touch loading and the model swap were run again on it. Firefox and WebKit were last run in full on an earlier build. All hashes, dates and per-build numbers are in [docs/EVIDENCE.md](docs/EVIDENCE.md).
+The last full round (2026-12-22, headless Chromium) ran on `360bb47`, two builds before the published one: 1,078 of 1,080 checks passed. The two reds were timing checks measured while other jobs loaded the PC; both passed when repeated alone. Since then only the load order and a few texts and pictures changed; the suites that touch each change were run again on it. Firefox and WebKit were last run in full on an earlier build. All hashes, dates and per-build numbers are in [docs/EVIDENCE.md](docs/EVIDENCE.md).
 
 ## Adding a product
 
