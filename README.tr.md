@@ -2,7 +2,7 @@
 
 Showroom, makine üreticileri için tarayıcıda çalışan bir 3B ürün sayfasıdır. Ziyaretçi makineyi döndürür, parçalarına ayırır, içine bakar ve teklif ister. Arayüz Türkçe ve İngilizcedir. Depoda iki makine var: bir turbofan motor ve bir pompa grubu. İkisi de koddan üretiliyor. Turbofan, hakai315'in CC BY 4.0 lisanslı "Roll Royce Trent XWB Engine" modelinin oranlarına bakılarak bizim yeniden kurduğumuz modeldir; kaynak sayfada belirtilir.
 
-**Canlı demo: https://bilaxten.art/showroomv2/** · [Satış sayfası](https://bilaxten.art/showroomv2/overview/) · 30 saniyelik tanıtım filmi: [İngilizce](https://drive.google.com/open?id=1WRpI7T-jt-hS7t1fmCwHijKxCkguwllF) · [Türkçe](https://drive.google.com/open?id=1KjpSbzhG6eu7OekIIMJkKefcVwO1hSRN) · [Ana belge (İngilizce)](README.md)
+**Canlı demo: https://bilaxten.art/showroomv2/** · [Satış sayfası](https://bilaxten.art/showroomv2/overview/) · 30 saniyelik tanıtım filmi: [İngilizce](https://drive.google.com/open?id=1ToFwAI_dCTy6hhuM2d-mkUxCWBhOTqXo) · [Türkçe](https://drive.google.com/open?id=1pMol7VSvk2VgxAcTumMrz8-hicwUHDOm) · [Ana belge (İngilizce)](README.md)
 
 ## Ne yapar
 

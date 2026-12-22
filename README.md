@@ -4,7 +4,7 @@
 
 A browser-based 3D product page for machine makers: a visitor turns a machine, takes it apart, looks inside it and asks for a quote, in English or Turkish.
 
-**[Live demo](https://bilaxten.art/showroomv2/)** · [Sales page](https://bilaxten.art/showroomv2/overview/) · [Türkçe özet](README.tr.md) · Video, 30 s: [English](https://drive.google.com/open?id=1WRpI7T-jt-hS7t1fmCwHijKxCkguwllF) · [Turkish](https://drive.google.com/open?id=1KjpSbzhG6eu7OekIIMJkKefcVwO1hSRN)
+**[Live demo](https://bilaxten.art/showroomv2/)** · [Sales page](https://bilaxten.art/showroomv2/overview/) · [Türkçe özet](README.tr.md) · Video, 30 s: [English](https://drive.google.com/open?id=1ToFwAI_dCTy6hhuM2d-mkUxCWBhOTqXo) · [Turkish](https://drive.google.com/open?id=1pMol7VSvk2VgxAcTumMrz8-hicwUHDOm)
 
 Two machines are included, a turbofan engine and a pump set. The code is Vite, TypeScript and three.js, with no UI framework. A machine maker supplies one 3D model (GLB) and one `product.json`; the page, the tour, the part cards, the configurator and the language switch come from that data. The project was built with Claude Code; "How it was built" says how.
 
