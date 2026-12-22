@@ -1,6 +1,6 @@
 import { Box3, Object3D, Raycaster, Vector3 } from 'three';
 import type { Rig } from './rig';
-import { screenRect, type Flight, type Stage } from './stage';
+import { boxCorners, screenRect, type Flight, type Stage } from './stage';
 import { resolveView, t, type HotspotDef, type Lang, type Product, type View, type ViewMode } from './types';
 
 interface Spot {
@@ -21,6 +21,11 @@ interface Spot {
   behind: boolean;
   occluded: boolean;
   occludedSince: number;
+  /** Left out: on top of a nearer number, or behind the machine right beside one. */
+  stacked: boolean;
+  /** Its part is not there to point at: taken off by the view mode, or (a part of the outside) behind another part. */
+  covered: boolean;
+  dist: number;
 }
 
 export interface OpenOptions {
@@ -64,6 +69,10 @@ export class Hotspots {
   private occCursor = 0;
   private lastOcclusion = 0;
   private openSpot: Spot | null = null;
+  /** The view as the visitor had it before a card changed it, and their own camera moves when the card opened; null: nothing to give back. */
+  private before: { view: ViewMode; explode: number; moves: number } | null = null;
+  /** The open anchor has been in plain sight, at this count of the visitor's own camera moves; -1 = never (see updateOcclusion). */
+  private seenAt = -1;
   private panelH = 0;
   private panelW = 0;
   private openToken = 0;
@@ -74,7 +83,7 @@ export class Hotspots {
   private measuredAt = 0;
   radius = 1;
   lang: Lang = 'en';
-  /** Hotspots hidden behind the model close their panel after a moment, except during the tour. */
+  /** A part the visitor turns out of sight takes its card with it after a moment, except during the tour. */
   autoClose = true;
   onChange?: (id: string | null) => void;
   onHover?: (partId: string | null) => void;
@@ -123,14 +132,46 @@ export class Hotspots {
       dot.className = 'hs-dot';
       dot.textContent = String(i + 1);
       dot.dataset.id = def.id;
-      dot.addEventListener('click', (e) => { e.stopPropagation(); this.toggle(def.id); });
+      dot.addEventListener('click', (e) => { e.stopPropagation(); if (!this.passedOn) this.toggle(def.id); });
       dot.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') this.onHover?.(def.part); });
       dot.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') this.onHover?.(null); });
       this.host.appendChild(dot);
-      this.spots.push({ def, n: i + 1, anchor, local, obj: part?.obj ?? null, dot, x: 0, y: 0, ax: 0, ay: 0, behind: false, occluded: false, occludedSince: 0 });
+      this.spots.push({ def, n: i + 1, anchor, local, obj: part?.obj ?? null, dot, x: 0, y: 0, ax: 0, ay: 0, behind: false, occluded: false, occludedSince: 0, stacked: false, covered: false, dist: 0 });
+      dot.addEventListener('wheel', (e) => { e.preventDefault(); stage.renderer.domElement.dispatchEvent(new WheelEvent('wheel', e)); }, { passive: false });
     });
     this.relabel();
-    this.panel.querySelector('.hs-close')!.addEventListener('click', () => this.close());
+    this.passToView();
+    this.panel.querySelector('.hs-close')!.addEventListener('click', () => this.close(true));
+    // the layout turned between phone and desktop with a card open (a phone rotated): frame the part again for the free area it has now
+    mobileQuery.addEventListener('change', () => {
+      const s = this.openSpot;
+      if (s && document.body.dataset.mode !== 'tour') void this.open(s.def.id, { instant: true, frame: this.frameId ?? undefined, explode: this.rig.explodeT * 100 });
+    });
+  }
+
+  /** The last press on a number went on to the 3D view (a drag or a pinch), so it opens no card. */
+  private passedOn = false;
+
+  /**
+   * The numbers must not block the view. A press on one stays a press on the number until the pointer moves, or a second finger comes
+   * down; from then on it is the view's: the canvas is handed the press and captures the pointer (orbit, pan, pinch).
+   */
+  private passToView() {
+    const down = new Set<number>();
+    let held: PointerEvent[] = [];
+    const pass = () => {
+      this.passedOn ||= held.length > 0;
+      for (const e of held.splice(0)) this.stage.renderer.domElement.dispatchEvent(new PointerEvent('pointerdown', e));
+    };
+    window.addEventListener('pointerdown', (e) => {
+      if (!e.isTrusted) return;
+      if (e.isPrimary) { down.clear(); held = []; this.passedOn = false; }
+      down.add(e.pointerId);
+      if (this.host.contains(e.target as Node) && e.button === 0) held.push(e);
+      if (down.size > 1) pass();
+    }, true);
+    window.addEventListener('pointermove', (e) => { if (held.some((h) => h.pointerId === e.pointerId && Math.hypot(e.clientX - h.clientX, e.clientY - h.clientY) > 6)) pass(); }, true);
+    for (const type of ['pointerup', 'pointercancel'] as const) window.addEventListener(type, (e) => { down.delete(e.pointerId); held = held.filter((h) => h.pointerId !== e.pointerId); }, true);
   }
 
   /** A part now shows another node (configurator): spots anchored to it follow, and a centred anchor is measured again on the new node. */
@@ -152,7 +193,10 @@ export class Hotspots {
    */
   worldOf(s: Spot, out: Vector3): Vector3 {
     if (s.anchor) return s.anchor.getWorldPosition(out);
-    return this.rig.unspunWorld(s.obj!, s.local, out);
+    this.rig.unspunWorld(s.obj!, s.local, out);
+    // the section took the point away: the number moves back onto the cut face
+    out.z = Math.min(out.z, this.rig.cut.value.w);
+    return out;
   }
 
   /** Current world anchor of a hotspot (for tests). */
@@ -173,7 +217,7 @@ export class Hotspots {
   /** Whether opening a hotspot applies its authored explode amount. */
   autoExplode = true;
 
-  set visible(on: boolean) { this.host.classList.toggle('off', !on); }
+  set visible(on: boolean) { this.host.classList.toggle('off', !on); this.host.inert = !on; }
 
   relabel() {
     for (const s of this.spots) {
@@ -206,7 +250,7 @@ export class Hotspots {
     this.panelIndex.textContent = this.infoIndex.textContent = index;
   }
 
-  toggle(id: string) { return this.openSpot?.def.id === id ? this.close() : this.open(id); }
+  toggle(id: string) { return this.openSpot?.def.id === id ? this.close(true) : this.open(id); }
 
   /**
    * An authored pose of `part`, moved with that part from the explode amount it was authored for to `explodeT`
@@ -245,8 +289,9 @@ export class Hotspots {
         dir.set(-0.1, (dir.y / yz) * 0.995, (dir.z / yz) * 0.995).normalize();
       }
     }
-    const pts: Vector3[] = [];
-    for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) pts.push(new Vector3(x, y, z));
+    // in a room the part is framed from where the camera may stand
+    if (this.stage.fence) { const at = c0.clone().addScaledVector(dir, new Vector3().fromArray(view.position).distanceTo(new Vector3().fromArray(view.target)) * this.stage.frameScale()); this.stage.fence.limit(at, c0, t); dir = at.sub(c0).normalize(); }
+    const pts = boxCorners(box);
     const c = c0.clone().add(this.stage.silhouetteShift(pts, dir, c0));
     let dist = this.stage.fitPointsDistance(pts, dir, FRAME_FILL, c) / this.stage.frameScale();
     // an authored close-up is never pulled in: the framing only stands further out when the part would not fit (or sit inside the margin)
@@ -263,7 +308,10 @@ export class Hotspots {
     // switching from another callout: let the old one fade out (150 ms) before its text is replaced, so it dissolves instead of swapping
     const fading = this.panel.classList.contains('open') && !instant;
     this.hidePanel();
+    this.remember();
+    this.before!.moves = this.stage.handMoves;
     this.openSpot = spot;
+    this.seenAt = -1;
     this.frameId = opts.frame ?? null; // before the card is filled: a sub-part names the card
     this.spots.forEach((s) => s.dot.classList.toggle('active', s === spot));
     const sel = new Set(opts.frame ? [opts.frame] : opts.highlight ?? [spot.def.part]);
@@ -274,7 +322,6 @@ export class Hotspots {
       window.setTimeout(() => { if (token === this.openToken) { this.fill(spot); this.measurePanel(); } }, 160);
     } else this.fill(spot);
     this.measurePanel();
-    this.reserveRight = mobileQuery.matches ? 0 : this.panelW + this.dockMargin() + 16;
     const view = opts.frame ? undefined : opts.view ?? resolveView(undefined, opts.ghost) ?? resolveView(spot.def.viewMode, spot.def.ghost);
     if (view !== undefined) this.rig.setViewMode(view, instant, opts.viewFade);
     this.onChange?.(id);
@@ -299,17 +346,41 @@ export class Hotspots {
     this.panel.classList.add('open');
   }
 
-  close() {
-    if (!this.openSpot) return;
+  /** Notes the visitor's own view before a card (or a part focus) changes it; the first of a row of cards counts. */
+  remember() { this.before ??= { view: this.rig.viewMode, explode: this.rig.explodeGoal, moves: this.stage.handMoves }; }
+  /** The camera was placed by a link, not by the visitor's hand. */
+  placed() { if (this.before) this.before.moves = this.stage.handMoves; }
+  /** The visitor chose a view themself (or a reset, a link, the tour's end did): there is nothing to give back. */
+  forget() { this.before = null; }
+  /** The view mode the visitor had before the open card. */
+  get ownView() { return this.before?.view ?? this.rig.viewMode; }
+  /**
+   * The view the visitor had before the card: its mode, its explode amount, and the whole machine in the frame (`whole` false: the mode
+   * alone, the explode control moves the rest). A camera the visitor has moved since the card opened leaves everything as they put it.
+   */
+  giveBack(whole = true) {
+    const b = this.before;
+    this.before = null;
+    if (!b) { if (whole) this.stage.refitWhole(); return; }
+    if (this.stage.handMoves !== b.moves) return;
+    if (this.rig.viewMode !== b.view) this.rig.setViewMode(b.view);
+    if (!whole) return;
+    if (Math.abs(this.rig.explodeGoal - b.explode) > 0.002) void this.rig.animateExplode(b.explode);
+    void this.stage.resetView();
+  }
+
+  /** Closes the card. `refit`: the visitor closed it (not another move taking over): the view they had before it comes back. */
+  close(refit = false) {
+    if (!this.openSpot) { if (refit && this.before) this.giveBack(); return; }
     this.openToken++;
     this.openSpot = null;
     this.frameId = null;
-    this.reserveRight = 0;
     this.spots.forEach((s) => s.dot.classList.remove('active'));
     this.rig.highlight(new Set());
     this.rig.isolate(new Set());
     this.hidePanel();
     this.onChange?.(null);
+    if (refit) this.giveBack();
   }
 
   private hidePanel() {
@@ -330,6 +401,7 @@ export class Hotspots {
     const cam = this.stage.camera;
     for (const s of this.spots) {
       this.worldOf(s, this.tmp);
+      s.dist = cam.position.distanceTo(this.tmp);
       this.tmp.project(cam);
       s.behind = this.tmp.z > 1;
       s.ax = s.x = (this.tmp.x * 0.5 + 0.5) * w;
@@ -347,7 +419,7 @@ export class Hotspots {
     const r = this.panelRect;
     for (const s of this.spots) {
       const under = r.r > r.l && s !== this.openSpot && s.x > r.l - 14 && s.x < r.r + 14 && s.y > r.t - 14 && s.y < r.b + 14;
-      s.dot.style.visibility = s.behind || under ? 'hidden' : 'visible';
+      s.dot.style.visibility = s.behind || under || s.stacked || (this.out(s) && s !== this.openSpot) ? 'hidden' : 'visible';
       s.dot.classList.toggle('quiet', !!this.openSpot && s !== this.openSpot && (!!this.frameId || s.occluded));
     }
   }
@@ -360,8 +432,18 @@ export class Hotspots {
   private declutter() {
     const tour = document.body.dataset.mode === 'tour';
     // the dot is 34 px on phones (touch targets): the gap follows its real size, or the numbers overlap
-    const gap = Math.max(DOT_GAP, (this.spots[0]?.dot.offsetWidth || 26) + 6);
-    const live = this.spots.filter((s) => !s.behind && (!tour || s === this.openSpot) && !(this.frameId && s !== this.openSpot));
+    // a phone asks for more: the 40 px touch areas of two dots never overlap (--hs-gap, src/ui4.css)
+    const phone = window.matchMedia('(max-width: 720px)').matches;
+    const gap = Math.max(DOT_GAP, (this.spots[0]?.dot.offsetWidth || 26) + 6, phone ? this.touchGap() : 0);
+    // numbers that pile up (seen from the front) are thinned out, not spread: the open one stays, then those in plain sight, the nearest first
+    const size = this.spots[0]?.dot.offsetWidth || 26;
+    const live: Spot[] = [];
+    const rank = (s: Spot) => (s === this.openSpot ? 0 : s.occluded ? 2 : 1);
+    for (const s of this.spots.filter((s) => !s.behind && (!this.out(s) || s === this.openSpot) && (!tour || s === this.openSpot) && !(this.frameId && s !== this.openSpot)).sort((a, b) => rank(a) - rank(b) || a.dist - b.dist)) {
+      s.stacked = live.some((k) => Math.hypot(k.ax - s.ax, k.ay - s.ay) < size * (s.occluded ? 1 : 0.6));
+      if (!s.stacked) live.push(s);
+    }
+    live.sort((a, b) => a.n - b.n);
     for (let it = 0; it < 24; it++) {
       let moved = false;
       for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
@@ -384,14 +466,25 @@ export class Hotspots {
       const { top, bottom } = this.stage.insets;
       const lo = Math.max(edge, Math.min(top, h * 0.4) + 4), hi = h - Math.max(edge, Math.min(bottom, h * 0.5) - 4);
       for (const s of this.spots) {
-        if (s.behind || s.ax < -80 || s.ax > w + 80 || s.ay < -80 || s.ay > h + 80) continue;
+        if (s.behind || s.stacked || this.out(s) || s.ax < -80 || s.ax > w + 80 || s.ay < -80 || s.ay > h + 80) continue;
         s.x = Math.min(w - edge, Math.max(edge, s.x));
         s.y = Math.min(hi, Math.max(lo, s.y));
       }
     }
     let d = '';
-    if (!this.host.classList.contains('off')) for (const s of live) if (Math.hypot(s.x - s.ax, s.y - s.ay) > 4) d += `M${s.ax.toFixed(1)},${s.ay.toFixed(1)}L${s.x.toFixed(1)},${s.y.toFixed(1)}`;
+    if (!this.host.classList.contains('off')) for (const s of live) if (!s.dot.classList.contains('quiet') && Math.hypot(s.x - s.ax, s.y - s.ay) > 4) d += `M${s.ax.toFixed(1)},${s.ay.toFixed(1)}L${s.x.toFixed(1)},${s.y.toFixed(1)}`;
     this.ticks.setAttribute('d', d);
+  }
+
+  /** True while the number would point at nothing. */
+  private out(s: Spot) { return s.covered || this.rig.removed(s.def.part); }
+
+  private gapAt = -1;
+  private gapPx = 0;
+  /** Centre-to-centre distance of two dots on a phone, from the page's --hs-gap (read again when the window changes size). */
+  private touchGap(): number {
+    if (this.gapAt !== window.innerWidth) { this.gapAt = window.innerWidth; this.gapPx = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hs-gap')) || 0; }
+    return this.gapPx;
   }
 
   private updateOcclusion(now: number) {
@@ -406,20 +499,31 @@ export class Hotspots {
       const dir = this.tmp.clone().sub(cam).normalize();
       this.raycaster.set(cam, dir);
       this.raycaster.far = dist - this.radius * 0.04;
-      const hit = this.raycaster.intersectObjects(pickables, false).length > 0;
+      const first = this.raycaster.intersectObjects(pickables, false).find((h) => h.point.z <= this.rig.cut.value.w), hit = !!first;
+      // a part inside the one in front (the fan in the nacelle, everything in a casing) keeps its number; one that stands behind it loses it
+      const by = first && this.rig.partOf(first.object)?.def, own = this.rig.parts.get(s.def.part)?.def;
+      s.covered = !!by && by.id !== s.def.part && (by.category === undefined || by.category !== own?.category) && resolveView(s.def.viewMode, s.def.ghost) === 'normal' && !this.rig.partBox(by.id).containsPoint(this.tmp);
       if (hit && !s.occluded) s.occludedSince = now;
       s.occluded = hit;
       s.dot.classList.toggle('occluded', hit);
     }
     const o = this.openSpot;
-    // a hotspot that has been hidden behind the model for a while takes its panel with it
-    if (this.autoClose && !this.frameId && o && o.occluded && !this.stage.tweening && now - o.occludedSince > 500 && this.panel.classList.contains('open')) this.close();
+    // Only the visitor's own camera may close a card: a part the visitor saw and then turned out of sight. An anchor that sits inside
+    // its own part or behind a guard (coupling, motor, baseplate) is never "seen", and a camera flight or an explode is not the visitor's.
+    if (!o || this.stage.tweening) return;
+    if (!o.occluded && this.seenAt < 0) this.seenAt = this.stage.handMoves;
+    if (this.autoClose && !this.frameId && o.occluded && this.seenAt >= 0 && this.stage.handMoves > this.seenAt && now - o.occludedSince > 500 && this.panel.classList.contains('open')) { this.close(); this.forget(); }
   }
 
   /** Extra room at the top of the stage (kept for the framing; the docked card no longer needs it). */
   reserve = 0;
-  /** Width (px) of the strip at the right edge that the docked card occupies while it is open (desktop); the framing keeps the model out of it. */
-  reserveRight = 0;
+  /** Width (px) of the strip at the right edge that the docked card occupies while it is open (desktop); the framing keeps the model out of it. Read from the layout as it is now (a phone turned sideways docks the card). */
+  get reserveRight() {
+    if (!this.openSpot || mobileQuery.matches) return 0;
+    const now = performance.now();
+    if (this.panelW === 0 || now - this.measuredAt > 150) { this.measurePanel(); this.measuredAt = now; }
+    return this.panelW + this.dockMargin() + 16;
+  }
   /** Screen rectangle of the model's projected box; set by the page. */
   modelRect?: () => { l: number; t: number; r: number; b: number };
 

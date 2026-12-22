@@ -36,10 +36,11 @@ export async function smokeDims({ newContext, url, check, watch, ready }) {
   const dims = await page.evaluate(async () => (await (await fetch('products/turbofan/product.json')).json()).dimensions);
   check('dims: product.json carries length and fan diameter, each with an official source URL and a quoted passage', dims.items.length >= 2 && dims.items.every((d) => /^https:\/\/([a-z0-9-]+\.)*(rolls-royce\.com|easa\.europa\.eu)\//.test(d.source) && d.quote.length > 10 && d.sourceLabel.en && d.sourceLabel.tr && (typeof d.value === 'object' ? typeof d.value.n === 'number' && !!d.value.unit : /\d/.test(d.value))) && dims.items.some((d) => d.id === 'length') && dims.items.some((d) => d.id === 'fan'), JSON.stringify(dims.items.map((d) => [d.id, d.value])));
 
-  const off = await page.evaluate(() => ({ hidden: document.getElementById('dims').hidden, pressed: document.getElementById('btn-dims').getAttribute('aria-pressed'), label: document.querySelector('#btn-dims .lbl').textContent, hash: location.hash }));
+  const off = await page.evaluate(() => ({ hidden: document.getElementById('dims')?.hidden ?? true /* its code comes after the first picture */, pressed: document.getElementById('btn-dims').getAttribute('aria-pressed'), label: document.querySelector('#btn-dims .lbl').textContent, hash: location.hash }));
   const home = await page.evaluate(() => ({ inEngineRow: !!document.querySelector('#engine-dock #btn-dims'), inBar: !!document.querySelector('#controls .buttons #btn-dims') }));
   check('dims: off by default, a labelled toggle in the main bar (not in the engine row), no hash param', off.hidden && off.pressed === 'false' && off.label === 'Dimensions' && !off.hash.includes('dims') && !home.inEngineRow && home.inBar, JSON.stringify({ off, home }));
 
+  await page.locator('#btn-more').click(); // the engine tool sits behind More on a desktop dock
   await page.locator('#btn-engine').click();
   await page.locator('#btn-dims').click();
   await page.waitForTimeout(500);
@@ -115,11 +116,11 @@ export async function smokeDims({ newContext, url, check, watch, ready }) {
   check('dims: end-on camera: a press still ends in visible lines with labels (the camera eases back to the default framing)', endOn.pressed === 'true' && endOn.lines >= 1 && endOn.labels >= 1, JSON.stringify(endOn));
 
   // TR
-  await page.locator('#controls .lang button[data-lang="tr"]').click();
+  await page.locator('.lang:not(.intro-lang) button[data-lang="tr"]').click();
   await page.waitForFunction(() => !document.body.classList.contains('lang-swap'), null, { timeout: 4000 });
   await page.waitForTimeout(500);
   const tr = await page.evaluate(() => ({ btn: document.querySelector('#btn-dims .lbl').textContent, keys: [...document.querySelectorAll('#dims .dim-key')].map((e) => e.textContent), cap: document.getElementById('dims-caption').textContent }));
-  check('dims: TR labels, button and caption', tr.btn === 'Ölçüler' && tr.keys.includes('Toplam uzunluk') && tr.keys.includes('Fan çapı') && /Gerçek Trent/.test(tr.cap), JSON.stringify(tr));
+  check('dims: TR labels, button and caption', tr.btn === 'Ölçüler' && tr.keys.includes('Çıplak motor, flanştan flanşa') /* the figure is the bare engine, not the nacelle */ && tr.keys.includes('Fan çapı') && /Gerçek Trent/.test(tr.cap), JSON.stringify(tr));
   await page.keyboard.press('m');
   await page.waitForTimeout(300);
   check('dims: key M switches the lines off', await page.evaluate(() => document.getElementById('dims').hidden && !location.hash.includes('dims')));

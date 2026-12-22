@@ -1,4 +1,4 @@
-import { isMobile } from '../ui';
+import { dialogOpen, isMobile } from '../ui';
 import { T } from '../motion';
 import { t, type StoryStep, type ViewMode } from '../types';
 import type { App } from './context';
@@ -40,8 +40,7 @@ export function createPlayer(app: App): Player {
   let active = false, paused = false;
   let index = 0, elapsed = 0, fired = 0;
   let beats: Beat[] = [];
-  let saved: { explode: number; view: ViewMode; section: number; regime: string | null; airflow: boolean; playing: boolean; overlay: boolean; env?: string } | undefined;
-  const env = () => app.environment;
+  let saved: { explode: number; view: ViewMode; section: number; regime: string | null; airflow: boolean; playing: boolean; overlay: boolean } | undefined;
 
   const render = () => {
     const step = steps[index];
@@ -52,8 +51,11 @@ export function createPlayer(app: App): Player {
 
   /** Camera pose of a step: its own `view`, else its hotspot's; moved with the part when the explode amount differs from the authored one. */
   const flyTo = (step: StoryStep, seconds = FLY) => {
+    // a step about no part in particular ("fifteen separate parts") shows the whole machine, as far apart as the step leaves it
+    if (step.highlight && !step.highlight.length && !step.view) { void stage.resetView(); return; }
     const hs = step.hotspot ? hotspots.defOf(step.hotspot) : undefined;
-    const pose = (isMobile() && step.phoneView) || step.view || hs?.view;
+    // a phone's own pose serves every upright screen (a portrait tablet has the same spare height)
+    const pose = ((isMobile() || window.innerHeight > window.innerWidth) && step.phoneView) || step.view || hs?.view;
     if (!pose) return;
     const part = hs?.part ?? step.highlight?.[0];
     const goal = (step.state?.explode ?? rig.explodeGoal * 100) / 100;
@@ -86,11 +88,11 @@ export function createPlayer(app: App): Player {
   };
 
   /** The last beat is over (or Next was pressed on it): the guided tour goes on with its first part. */
-  const handoff = () => { stop({ camera: false, handoff: true }); app.modes.startTour(0); };
+  const handoff = () => { stop({ camera: false, handoff: true }); app.modes.startTour(0, false, true); };
   const advance = () => { if (index < last) goto(index + 1); else handoff(); };
 
   bus.on('frame', ({ dt }) => {
-    if (!active || paused || app.about.isOpen || app.help.isOpen) return;
+    if (!active || paused || dialogOpen()) return; // a dialog or popover (About, Help, Share, Quote) holds the story still
     elapsed += dt;
     while (fired < beats.length && elapsed >= beats[fired].at) beats[fired++].run();
     const f = fills[index];
@@ -107,11 +109,12 @@ export function createPlayer(app: App): Player {
     if (tour.state !== 'idle') tour.stop();
     if (modeOf() === 'intro') { app.url.applyStart(true); }
     saved = {
-      explode: rig.explodeGoal, view: rig.viewMode, section: app.section.value, regime: regimes.current, airflow: app.airflow.on,
-      playing: rig.playing, overlay: rig.overlay, env: env()?.current,
+      explode: rig.explodeGoal, view: hotspots.ownView, section: app.section.value, regime: regimes.current, airflow: app.airflow.on,
+      playing: rig.playing, overlay: rig.overlay,
     };
     active = true; paused = false;
     hotspots.close();
+    hotspots.forget();
     app.modes.hideHint();
     if (app.sheet.open) app.sheet.setOpen(false);
     app.modes.setMode('tour');
@@ -158,14 +161,13 @@ export function createPlayer(app: App): Player {
   document.getElementById('sheet')?.addEventListener('pointerdown', () => stop({ camera: false }), { capture: true });
   bus.on('tour', (s) => { if (s === 'active' && active) stop({ camera: false }); });
 
-  // the keyboard belongs to the story while it plays: Esc closes, arrows step, Space pauses, everything else is held back
+  // the keyboard belongs to the story while it plays: arrows step, Space pauses, everything else is held back (Esc is the top layer's: src/ui.ts)
   window.addEventListener('keydown', (e) => {
-    if (!active || e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab') return;
-    if (app.about.isOpen || app.help.isOpen) return;
+    if (!active || e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab' || e.key === 'Escape') return;
+    if (dialogOpen()) return;
     const onButton = (e.target as HTMLElement).closest('button');
     e.stopImmediatePropagation();
-    if (e.key === 'Escape') stop();
-    else if (e.key === 'ArrowRight') next();
+    if (e.key === 'ArrowRight') next();
     else if (e.key === 'ArrowLeft') prev();
     else if (e.key === ' ' && !onButton) { e.preventDefault(); togglePause(); }
   }, true);

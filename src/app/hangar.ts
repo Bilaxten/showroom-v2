@@ -1,18 +1,22 @@
 import {
   HemisphereLight,
-  Box3, BoxGeometry, BufferGeometry, CanvasTexture, DoubleSide, Group, Matrix4, Mesh,
+  Box3, BoxGeometry, BufferGeometry, CanvasTexture, DoubleSide, Group, MathUtils, Matrix4, Mesh,
   MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, PointsMaterial, Quaternion, RepeatWrapping, SRGBColorSpace, Texture, Vector2, Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { ClearView } from './hangar-parts/clear';
 import { fogify } from './hangar-parts/fog';
+import { Fence, between, inside } from './hangar-parts/range';
+import { glossFloor } from './hangar-parts/gloss';
 import { buildOutside } from './hangar-parts/outside';
 import { buildGround } from './hangar-parts/ground';
-import { figureGeometry, loadFigure } from './hangar-parts/figure';
+import { bootShadow, clothShade, figureGeometry, loadFigure } from './hangar-parts/figure';
 import { buildProps, loadProps, type PropGeos } from './hangar-parts/props';
-import { buildWing } from './hangar-parts/wing';
+import { buildWing, wingOver } from './hangar-parts/wing';
+import { buildCradle, type PostDef } from './hangar-parts/cradle';
 import type { RoomPaint } from './room-paint/client';
 import { paintJob, type Job } from './room-paint/run';
-import { AX, AZ, CEIL, DOOR, LAMPS_X, LAMPS_Z, X0, X1, Z0, Z1, aoX, aoZ } from './room-paint/hangar-paint';
+import { AX, AZ, CEIL, DOOR, LAMP_Y, LAMPS_X, LAMPS_Z, X0, X1, Z0, Z1, aoX, aoZ } from './room-paint/hangar-paint';
 
 export { loadFigure, loadProps };
 
@@ -32,6 +36,9 @@ export interface HangarOptions {
   standH: number;
   /** Samples of the nacelle's outer radius along the axis (world x and radius); the pylon's foot follows the line they make. */
   mounts: { x: number; radius: number }[];
+  /** What carries the opened engine (hangar-parts/cradle.ts). */
+  posts?: PostDef[];
+  hangers?: { x: number; radius: number }[];
   /** Real metres per model unit (the figure is 1.8 m tall). */
   metresPerUnit: number;
   /** Phones and tablets: smaller textures. */
@@ -54,8 +61,14 @@ export interface Hangar {
   group: Group;
   /** World height of the floor. */
   floorY: number;
-  /** room: floor, walls, roof, figure (0-1). stand: the transport stand (0-1). */
-  setOpacity(room: number, stand: number, wing?: number): void;
+  /** room: floor, walls, roof, figure, the engine's contact shadow (0-1). stand: the wing and the pylon with their shadow (0-1). */
+  setOpacity(room: number, stand: number): void;
+  /** Fades what comes between the camera and the engine in pieces. */
+  clear: ClearView;
+  /** The views the closed engine is seen from without anything in the way. */
+  fence: Fence;
+  /** The opened engine: bare 0-1 (without its cowls: the pylon's mounts show), apart 0-1 (exploded: the floor stand), at: how far a part has moved along x (undefined: hidden). */
+  setOpened(bare: number, apart: number, at: (part: string) => number | undefined): void;
   /** The scale figure shows (on) or stays away (a narrow screen would cut it in half). */
   showFigure(on: boolean): void;
   dispose(): void;
@@ -118,7 +131,7 @@ export async function buildHangar(o: HangarOptions, pause: () => Promise<void>):
   group.position.set(centre.x, floorY, centre.z);
 
   const room: (MeshStandardMaterial | MeshBasicMaterial)[] = [];
-  /** Everything that gives way to explode and the view modes: the wing, the scale figure and the contact shadows. */
+  /** What the engine hangs from: the wing, the pylon and their shadow. It gives way when the engine comes apart; everything else stays. */
   const stand: (MeshStandardMaterial | MeshBasicMaterial)[] = [];
   const standObjs: Object3D[] = [];
   const std = (color: number, rough: number, metal: number, list: (MeshStandardMaterial | MeshBasicMaterial)[]) => {
@@ -146,7 +159,7 @@ export async function buildHangar(o: HangarOptions, pause: () => Promise<void>):
   const gap = async () => { if (paint.local) await pause(); };
   const fw = coarse ? 1024 : 2048, ww = coarse ? 1536 : 2560, wp = coarse ? 1024 : 1536;
   const jobs: Job[] = [
-    { key: 'ao', kind: 'h-ao', R, xa, xb }, { key: 'floor', kind: 'h-floor', w: fw }, { key: 'rough', kind: 'h-rough' },
+    { key: 'ao', kind: 'h-ao', R, xa, xb, of: 'engine' }, { key: 'ao-wing', kind: 'h-ao', R, xa, xb, of: 'wing' }, { key: 'floor', kind: 'h-floor', w: fw }, { key: 'rough', kind: 'h-rough' },
     { key: 'wall-back', kind: 'h-wall', w: ww, door: true }, { key: 'wall-plain', kind: 'h-wall', w: wp, door: false },
     { key: 'skin', kind: 'h-skin', size: coarse ? 1024 : 2048 }, { key: 'pylon', kind: 'h-pylon' },
     { key: 'sky', kind: 'h-sky', coarse }, { key: 'apron', kind: 'h-apron', coarse },
@@ -157,33 +170,31 @@ export async function buildHangar(o: HangarOptions, pause: () => Promise<void>):
   // ---- the scale figure: a worker in a hard hat, 1.8 m (hangar-parts/figure.ts) ----
   const h = 1.8 / metresPerUnit;
   // the hangar's key is hotter than the factory's: the tint keeps the worker quieter than the engine
-  const figMat = new MeshStandardMaterial({ color: 0x8c8c8c, vertexColors: true, roughness: 0.9, metalness: 0, transparent: true, envMapIntensity: 0.45 });
-  stand.push(figMat);
+  const figMat = new MeshStandardMaterial({ color: 0xf0f0f0, vertexColors: true, roughness: 0.9, metalness: 0, transparent: true, envMapIntensity: 0.45 });
+  clothShade(figMat, metresPerUnit);
+  room.push(figMat);
   const bodyGeo = figureGeometry(o.figure, h);
-  const figX = xb + 2.6, figZ = 3.5;
+  const figX = 14.5, figZ = -6.5; // behind the exhaust on the far side: off every line of sight to the engine, clear of its parts when it comes apart, never close to a camera
   const fig = mk(bodyGeo, figMat, -2, false);
   fig.name = 'hangar-figure';
-  standObjs.push(fig);
   fig.position.set(figX, 0, figZ);
   fig.rotation.y = Math.atan2(-figX, -figZ) + 0.35;
 
   await pause();
-  // ---- contact shadows: the engine's own (a tight oval under the nacelle) and the wing's wide, faint one, with a little darkening round the figure's feet (fade with the wing) ----
+  // ---- contact shadows: the engine's own (a tight oval under the nacelle, drawn out when it comes apart), the wing's wide, faint one (goes with the wing) and the figure's ----
   const aoMap = await paint.texture('ao');
   const aoMat = new MeshBasicMaterial({ map: aoMap, transparent: true, depthWrite: false });
-  stand.push(aoMat);
   const ao = mk(new PlaneGeometry(AX, AZ), aoMat, -3);
   ao.rotation.x = -Math.PI / 2; ao.position.set(aoX, 0.03, aoZ);
-  standObjs.push(ao);
-  const blobC = canvas(64, 64), bg = blobC.getContext('2d', { willReadFrequently: true })!;
-  const bgr = bg.createRadialGradient(32, 32, 0, 32, 32, 32);
-  bgr.addColorStop(0, 'rgba(0,0,0,0.95)'); bgr.addColorStop(0.55, 'rgba(0,0,0,0.5)'); bgr.addColorStop(1, 'rgba(0,0,0,0)');
-  bg.fillStyle = bgr; bg.fillRect(0, 0, 64, 64);
-  const blobMat = new MeshBasicMaterial({ map: new CanvasTexture(blobC), transparent: true, depthWrite: false });
-  stand.push(blobMat);
-  const blob = mk(new PlaneGeometry(0.75 * h, 0.75 * h), blobMat, -3);
-  blob.rotation.x = -Math.PI / 2; blob.position.set(figX, 0.03, figZ);
-  standObjs.push(blob);
+  const wingAoMat = new MeshBasicMaterial({ map: await paint.texture('ao-wing'), transparent: true, depthWrite: false });
+  stand.push(wingAoMat);
+  const wingAo = mk(new PlaneGeometry(AX, AZ), wingAoMat, -3.5);
+  wingAo.rotation.x = -Math.PI / 2; wingAo.position.set(aoX, 0.025, aoZ);
+  standObjs.push(wingAo);
+  const blobMat = new MeshBasicMaterial({ map: bootShadow(), transparent: true, depthWrite: false });
+  room.push(blobMat);
+  const blob = mk(new PlaneGeometry(1.2 / metresPerUnit, 1.2 / metresPerUnit), blobMat, -3);
+  blob.rotation.set(-Math.PI / 2, 0, fig.rotation.y); blob.position.set(figX, 0.03, figZ);
 
   await pause();
   // ---- floor ----
@@ -192,9 +203,14 @@ export async function buildHangar(o: HangarOptions, pause: () => Promise<void>):
   await pause();
   // roughness varies a little across the slab (0.28-0.42): worn and freshly coated patches
   const rough = await paint.texture('rough');
-  const floorMat = new MeshStandardMaterial({ map: floorMap, roughnessMap: rough, color: 0x9aa0a8, roughness: 1, metalness: 0.05, transparent: true, depthWrite: false });
+  const floorMat = new MeshStandardMaterial({ map: floorMap, roughnessMap: rough, color: 0xdfe3e8, roughness: 0.8, metalness: 0, transparent: true, depthWrite: false });
   fogify(floorMat);
-  if (o.envMap) { floorMat.envMap = o.envMap; floorMat.envMapIntensity = 0.1; }
+  const mirrored = { value: 0 }, manOn = { value: 0 }, MIR = new Vector2((box.max.x - box.min.x) * 0.4, R * 0.98), mirror = MIR.clone();
+  glossFloor(floorMat, {
+    y: floorY + LAMP_Y, half: [3.6, 0.42], x0: LAMPS_X[0] + centre.x, dx: LAMPS_X[1] - LAMPS_X[0], nx: LAMPS_X.length, rows: LAMPS_Z.slice(0, 2).map((z) => z + centre.z), colour: [7, 6.6, 6], fade: 60,
+    body: { at: centre.clone().setX(centre.x - (box.max.x - box.min.x) * 0.09), half: (box.max.x - box.min.x) * 0.4, radius: R * 0.98, size: mirror, shade: [1.15, 1.13, 1.08] }, man: { at: new Vector2(figX + centre.x, figZ + centre.z), unit: 1 / metresPerUnit }, sheen: [0.10, 0.115, 0.14], bodyOn: mirrored, manOn,
+  });
+  if (o.envMap) { floorMat.envMap = o.envMap; floorMat.envMapIntensity = 0.3; }
   room.push(floorMat);
   const floor = mk(new PlaneGeometry(X1 - X0, Z1 - Z0), floorMat, -4);
   floor.rotation.x = -Math.PI / 2; floor.position.set((X0 + X1) / 2, 0, (Z0 + Z1) / 2);
@@ -217,7 +233,7 @@ export async function buildHangar(o: HangarOptions, pause: () => Promise<void>):
   }
   const wallMat = (map: Texture) => {
     const m = fogify(ribs
-      ? new MeshStandardMaterial({ map, normalMap: ribs, normalScale: new Vector2(0.45, 0.45), roughness: 0.75, metalness: 0.15, color: 0x16181c, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.3, envMapIntensity: 0.04, transparent: true, depthWrite: false, side: DoubleSide })
+      ? new MeshStandardMaterial({ map, normalMap: ribs, normalScale: new Vector2(0.45, 0.45), roughness: 0.75, metalness: 0.15, color: 0x3a3f46, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 1.1, envMapIntensity: 0.12, transparent: true, depthWrite: false, side: DoubleSide })
       : new MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: DoubleSide }));
     room.push(m); return m;
   };
@@ -233,20 +249,20 @@ export async function buildHangar(o: HangarOptions, pause: () => Promise<void>):
   sg.font = '600 24px "JetBrains Mono", "Courier New", monospace'; sg.fillStyle = 'rgba(150,160,170,0.5)'; sg.fillText('ENGINE MAINTENANCE', 256, 204);
   const signMat = fogify(new MeshBasicMaterial({ map: tex(sc, o.anisotropy), transparent: true, depthWrite: false, opacity: 0 }));
   room.push(signMat);
-  const sign = mk(new PlaneGeometry(6.3, 3.15), signMat, -5.5);
-  sign.position.set(40, 15.5, Z0 + 0.05);
+  const sign = mk(new PlaneGeometry(5.6, 2.8), signMat, -5.5);
+  sign.position.set(37.5, 8.1, Z0 + 0.05); // under the lamps, over the tool board
   const mkWall = (w: number, x: number, z: number, ry: number) => { const m = mk(new PlaneGeometry(w, CEIL), mP, -6); m.position.set(x, CEIL / 2, z); m.rotation.y = ry; };
   mkWall(Z1 - Z0, X0, (Z0 + Z1) / 2, Math.PI / 2);
   mkWall(Z1 - Z0, X1, (Z0 + Z1) / 2, -Math.PI / 2);
   mkWall(X1 - X0, (X0 + X1) / 2, Z1, Math.PI);
-  const roofMat = new MeshBasicMaterial({ color: 0x07080a, transparent: true, depthWrite: false, side: DoubleSide });
+  const roofMat = fogify(new MeshBasicMaterial({ color: 0x2b323a, transparent: true, depthWrite: false, side: DoubleSide }));
   room.push(roofMat);
   const roof = mk(new PlaneGeometry(X1 - X0, Z1 - Z0), roofMat, -6);
   roof.rotation.x = Math.PI / 2; roof.position.set((X0 + X1) / 2, CEIL, (Z0 + Z1) / 2);
 
   await pause();
   // trusses spanning the hall every 13 units, with purlins across them
-  const steelDark = fogify(std(0x161a20, 0.75, 0.3, []));
+  const steelDark = fogify(std(0x58626e, 0.75, 0.3, []));
   room.push(steelDark);
   const T: BufferGeometry[] = [];
   const nP = 24, yT = CEIL - 0.2, yB = CEIL - 3.2;
@@ -261,14 +277,20 @@ export async function buildHangar(o: HangarOptions, pause: () => Promise<void>):
   for (let x = X0; x <= X1; x += (X1 - X0) / nP) T.push(beam(new Vector3(x, yT + 0.3, Z0), new Vector3(x, yT + 0.3, Z1), 0.3));
   mk(merge(T), steelDark, -5);
   // luminaires: long, low, hung from the trusses
-  const lampMat = new MeshBasicMaterial({ color: 0xdfe6f0, transparent: true, toneMapped: true });
+  const lampMat = new MeshBasicMaterial({ color: 0xfff4e2, transparent: true, toneMapped: true });
+  lampMat.color.multiplyScalar(5);
+  const lampBody = fogify(std(0x4a5058, 0.6, 0.4, []));
+  room.push(lampBody);
   room.push(lampMat);
-  const L: BufferGeometry[] = [];
+  const L: BufferGeometry[] = [], LB: BufferGeometry[] = [];
   for (const x of lampsX) for (const z of lampsZ) {
-    L.push(place(new BoxGeometry(7, 0.22, 0.7), [x, CEIL - 4.6, z]));
-    L.push(beam(new Vector3(x - 2.6, CEIL - 3.2, z), new Vector3(x - 2.6, CEIL - 4.5, z), 0.06), beam(new Vector3(x + 2.6, CEIL - 3.2, z), new Vector3(x + 2.6, CEIL - 4.5, z), 0.06));
+    L.push(place(new BoxGeometry(7.2, 0.1, 0.84), [x, LAMP_Y, z]));
+    LB.push(place(new BoxGeometry(7.5, 0.34, 1.05), [x, LAMP_Y + 0.23, z]));
+    LB.push(beam(new Vector3(x - 2.6, CEIL - 3.2, z), new Vector3(x - 2.6, LAMP_Y + 0.3, z), 0.06), beam(new Vector3(x + 2.6, CEIL - 3.2, z), new Vector3(x + 2.6, LAMP_Y + 0.3, z), 0.06));
   }
-  mk(merge(L), lampMat, -5);
+  // high-bay lamps under the trusses, over the parts of the hall the strip lamps leave out
+  for (const x of [-48, -28, -8, 12, 32, 52]) for (const z of [-14, 12, 38]) { L.push(place(new BoxGeometry(1.7, 0.08, 1.7), [x, CEIL - 3.75, z])); LB.push(place(new BoxGeometry(2, 0.4, 2), [x, CEIL - 3.5, z])); }
+  const lamps = [mk(merge(L), lampMat, -5), mk(merge(LB), lampBody, -5)];
 
   await pause();
   // the wing and its pylon: the engine hangs from them
@@ -276,10 +298,12 @@ export async function buildHangar(o: HangarOptions, pause: () => Promise<void>):
   await gap();
   const pylonMap = await paint.texture('pylon', { srgb: true });
   await gap();
-  const wing = buildWing({ R, yc, topUnits, skin: skinMap, pylon: pylonMap });
+  const wing = buildWing({ R, yc, coarse, exit: xb, topUnits, skin: skinMap, pylon: pylonMap });
   group.add(wing.group);
   standObjs.push(wing.group);
   stand.push(...wing.materials);
+  const posts = o.posts ?? [], cradle = buildCradle({ cx: centre.x, yc, posts, hangers: o.hangers ?? [], foot: topUnits, rail: [box.min.x - 5.2, box.max.x + 5.6] });
+  group.add(cradle.group);
   await pause();
   // beyond the door, the gantry crane, furniture and light cones
   const skyMap = await paint.texture('sky', { srgb: true });
@@ -297,7 +321,7 @@ export async function buildHangar(o: HangarOptions, pause: () => Promise<void>):
   const lightsMats = [...outside.lights, ...props.lights];
   // static airport ground equipment (hangar-parts/ground.ts): outside on the apron and inside in four clusters, four steps
   await pause();
-  const gb = buildGround({ mpu: metresPerUnit, coarse, doorX: DOOR.x, z0: Z0 });
+  const gb = buildGround({ mpu: metresPerUnit, coarse, doorX: DOOR.x, doorW: DOOR.w, doorH: DOOR.h, z0: Z0 });
   gb.outside();
   await pause();
   gb.inside();
@@ -309,35 +333,68 @@ export async function buildHangar(o: HangarOptions, pause: () => Promise<void>):
   for (const ob of ground.objects) group.add(ob);
   room.push(...ground.solid, ...ground.shadows);
 
+  await pause();
+  // the hall from floor to roof
+  const inHall = (x: number, y0: number, y1: number, z0: number, z1: number) => new Box3(new Vector3(X0 + x, y0, Z0 + z0), new Vector3(X1 - x, y1, Z1 - z1)).translate(group.position);
+  const clear = new ClearView(inHall(0, 0, CEIL, 0, 0), 0.5), { degToRad, lerp, smoothstep } = MathUtils;
+  // The camera (world units, scripts/room-range.mjs). Ahead of the wing it may rise; from the wing's leading edge on it passes well under the skin, which
+  // comes down towards the body, and stops short of the body. With the engine apart wing and body are gone and the hall is the limit.
+  const fence = new Fence({
+    yaw: [degToRad(-130), degToRad(80)],
+    far: (yaw, t, open) => inside(yaw, t, lerp(lerp(-34, -42, smoothstep(yaw, -1.7, -1.4)), -48, open), lerp(27, 32, open), -21, lerp(26, 45, open)),
+    tilt: (yaw, d, t, open) => {
+      const x = t.x + d * Math.sin(yaw), z = t.z + d * Math.cos(yaw), wing = wingOver(x / R, z / R), skin = group.position.y + yc + wing.low * R - 1.5 - 0.07 * Math.max(0, z);
+      const roof = lerp(lerp(skin, Math.max(skin, 1.9 - 0.09 * z), smoothstep(wing.behind * R, 2, 7)), 20, Math.max(open, smoothstep(wing.ahead * R, 4, 11)));
+      const [low, high] = between(floorY + 0.9, roof, d, t);
+      return [low, Math.min(high, degToRad(lerp(lerp(30, 12, smoothstep(t.x, 1, 5)), 30, open)))]; // aimed at the exhaust: lower, the pylon runs over it
+    },
+  });
+  clear.add([fig], true);
+  await pause();
+  clear.add(ground.inside);
+  clear.add(lamps);
+  for (const m of ground.shade) clear.shade(m);
+  clear.shade(blob, fig);
+
   const standSet = new Set<Object3D>(standObjs);
   // Lit surfaces with no alpha in their maps are drawn opaque once fully faded in: blending the full-screen floor and the
   // stand every frame cost the hangar ~10 % of the frame rate against the studio. They turn transparent again for a fade.
-  const solid = new Set<MeshStandardMaterial | MeshBasicMaterial>([figMat, floorMat, ...wing.solid, ...(outside.materials as MeshBasicMaterial[]), ...(props.materials as MeshStandardMaterial[]), ...ground.solid]);
+  const solid = new Set<MeshStandardMaterial | MeshBasicMaterial>([figMat, floorMat, ...wing.solid, ...cradle.materials, ...(outside.materials as MeshBasicMaterial[]), ...(props.materials as MeshStandardMaterial[]), ...ground.solid]);
   const fade = (m: MeshStandardMaterial | MeshBasicMaterial, v: number) => {
     m.opacity = v;
     if (!solid.has(m)) return;
     const t = v < 0.999;
     if (m.transparent !== t) { m.transparent = t; m.needsUpdate = true; }
   };
-  let lastR = 0, lastS = 0, lastW = 1;
-  const wingMats = new Set<MeshStandardMaterial | MeshBasicMaterial>(wing.materials);
-  const setOpacity = (r: number, s: number, wk = lastW) => {
-    lastR = r; lastS = s; lastW = wk;
+  let lastR = 0, lastS = 0, bareK = 0, apartK = 0;
+  const setOpacity = (r: number, s: number) => {
+    lastR = r; lastS = s;
     for (const m of room) fade(m, r);
-    lampMat.opacity = r * 0.45;
+    lampMat.opacity = r; manOn.value = figOn ? r * clear.amount(fig) : 0;
+    // the engine in the coat: the closed nacelle, the slimmer bare engine, nothing once it is in pieces
+    mirrored.value = r * (1 - MathUtils.smoothstep(apartK, 0, 0.2)) * (1 - 0.45 * bareK); mirror.set(MIR.x * (1 - 0.12 * bareK), MIR.y * (1 - 0.42 * bareK));
+    aoMat.opacity = r * (1 - 0.12 * bareK) * (1 - 0.3 * apartK); ao.scale.x = 1 + 0.75 * apartK;
     outside.apply(r, performance.now() / 1000); props.apply(r);
-    for (const m of stand) fade(m, wingMats.has(m) ? s * wk : s);
-    for (const ch of group.children) ch.visible = ch === fill ? true : standSet.has(ch) ? s > 0.004 && (ch !== fig || figOn) : ch === sign ? figOn && r > 0.004 : r > 0.004;
-    fill.intensity = 0.5 * r;
+    // on its way out the wing leaves no mark in the depth buffer: it would cut pieces out of an engine drawn after it (x-ray, cutaway)
+    for (const m of stand) { fade(m, s); if (solid.has(m)) m.depthWrite = !m.transparent; }
+    for (const ch of group.children) ch.visible = ch === fill ? true : standSet.has(ch) ? s > 0.004 : ch === sign || ch === fig || ch === blob ? figOn && r > 0.004 : r > 0.004;
+    fill.intensity = 2.3 * r; fill.color.set(0xc4c8cc); fill.groundColor.set(0x5a5c5f);
   };
   let figOn = true;
   setOpacity(0, 0);
 
   return {
-    group, floorY, setOpacity,
+    group, floorY, setOpacity, clear, fence,
+    setOpened(bare, apart, at) {
+      const moved = Math.abs(bare - bareK) + Math.abs(apart - apartK) > 1e-4;
+      bareK = bare; apartK = apart;
+      if (moved) setOpacity(lastR, lastS);
+      cradle.set(fade, bareK * lastS, lastR * MathUtils.smoothstep(apartK, 0.01, 0.085), at); // complete when the wing is gone (18 % explode)
+    },
     showFigure(on) { if (on !== figOn) { figOn = on; setOpacity(lastR, lastS); } },
     dispose() {
       group.traverse((ob) => { const m = ob as Mesh; if (m.isMesh) m.geometry.dispose(); });
+      clear.dispose(); cradle.dispose(); aoMap.dispose(); aoMat.dispose();
       for (const m of lightsMats) { (m as PointsMaterial).map?.dispose(); m.dispose(); }
       for (const m of [...room, ...stand]) { (m as MeshStandardMaterial).map?.dispose(); (m as MeshStandardMaterial).roughnessMap?.dispose(); m.dispose(); }
     },

@@ -1,4 +1,5 @@
 import { tv } from '../i18n';
+import { addLayer } from '../ui';
 import { productLabel } from './labels';
 import { t } from '../types';
 import type { App, RegimesApi } from './context';
@@ -44,7 +45,12 @@ export function installRegimes(app: App): RegimesApi {
     openPanel(app.el.controls.dataset.eng !== 'open');
   });
 
+  // Escape closes this panel as it does the bar's others (src/ui.ts)
+  addLayer(3, () => app.el.controls.dataset.eng === 'open', () => openPanel(false));
+
   let current: string | null = null;
+  // the regime a product opens in: the one that leaves the part animations as authored (factor 1), else the first
+  const home = list.find((r) => r.fanRpm === 1) ?? list[0];
   const buttons = new Map<string, HTMLButtonElement>();
 
   const row = document.createElement('div');
@@ -80,7 +86,7 @@ export function installRegimes(app: App): RegimesApi {
     rig.setRegime(def.fanRpm, def.hotGlow, instant);
     app.airflow.layer?.setRegime(def.airflowSpeed, densityOf(def.airflowSpeed), instant);
     for (const [k, b] of buttons) b.setAttribute('aria-pressed', String(k === id));
-    if (changed) bus.emit('regime', id);
+    if (changed) { bus.emit('regime', id); app.url.writeHash(); }
   };
 
   const setText = () => {
@@ -92,14 +98,14 @@ export function installRegimes(app: App): RegimesApi {
   bus.on('lang', setText);
   // the airflow layer loads on its first switch-on: hand it the regime the moment it exists
   bus.on('airflow', () => syncAirflow());
-  // the regime a product opens in: the one that leaves the part animations as authored (factor 1), else the first
-  const home = list.find((r) => r.fanRpm === 1) ?? list[0];
   if (home) set(home.id, true);
   const reset = (instant = false) => { if (home) set(home.id, instant); };
 
   return {
     has: list.length > 0,
     get current() { return current; },
+    /** Another regime than the one the product opens in: the link says which. */
+    get changed() { return !!home && current !== home.id; },
     set,
     reset,
     syncAirflow,

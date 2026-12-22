@@ -77,7 +77,6 @@ const dirOf = (az: number, el: number) => {
 };
 
 export async function createScene(host: HTMLElement, product: Product, base: string, early: Early | undefined, beats: Beat[], onFirstFrame: () => void, onFrame?: () => void): Promise<SceneApi> {
-  Stage.envBase = base;
   const stage = new Stage(host, product); // throws when WebGL is not there: the page then stays with its poster and text
   stage.controls.dispose(); // the page owns the wheel and the touch: the viewer's orbit, zoom and pan are not wanted here
   const canvas = stage.renderer.domElement;
@@ -216,7 +215,7 @@ export async function createScene(host: HTMLElement, product: Product, base: str
     const e = a.e;
     const A = beats[a.i], B = beats[Math.min(beats.length - 1, a.i + 1)];
     const x = rig.explodeT;
-    if (Math.abs(x - fitX) > 1e-5 || !fitPts.length) {
+    if (!(Math.abs(x - fitX) <= 1e-5) || !fitPts.length) { // written this way round: `fitX` is NaN after a layout, and that must measure again
       fitPts = rig.surfaceAt(x);
       if (!fitPts.length) return; // the model is being swapped: keep the last view, try again next frame
       fitX = x; fitC = rig.boxAt(x).getCenter(new Vector3());
@@ -305,7 +304,7 @@ export async function createScene(host: HTMLElement, product: Product, base: str
   // the outlines of the named parts take 0.3 s to build on a tablet: one at a time after the model is in, not all in the frame that first shows them
   const outlined = beats.flatMap((b) => b.lit);
   const warm = () => { if (rig.warmOutline(outlined)) window.setTimeout(warm, 60); };
-  if (loaded.full) void swapToFull(stub, loaded.full).then(() => { makeTwins(); anchors.clear(); viewKey = ''; layout(at, free, portrait); shadowDirty = true; busyUntil = performance.now() + 300; request(); }).then(warm);
+  if (loaded.full) void swapToFull(stub, loaded.full()).then(() => { makeTwins(); anchors.clear(); viewKey = ''; layout(at, free, portrait); shadowDirty = true; busyUntil = performance.now() + 300; request(); }).then(warm);
   else window.setTimeout(warm, 600);
   if (hasFlow) window.setTimeout(() => void ensureLayer(), 700);
 

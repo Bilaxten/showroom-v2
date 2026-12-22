@@ -8,7 +8,7 @@ const SIZE = (page) => page.evaluate(() => ({ sw: document.documentElement.scrol
 // the tools an embed offers: on a phone width the dock keeps Explode / View / Tour in the bar and the rest in More, so a tool counts when it is not switched off by `tools` and sits in the bar or the More group
 const tools = (page) => page.evaluate(() => {
   const out = [];
-  for (const b of document.querySelectorAll('#controls .btn.tool, #controls .lang')) {
+  for (const b of document.querySelectorAll('#controls .btn.tool, .lang:not(.intro-lang)')) {
     const id = b.id.replace(/^btn-/, '') || 'lang';
     if (['more', 'panel-done', 'viewmenu', 'inside', 'embed-more'].includes(id) || b.hasAttribute('data-embed-off') || b.hidden) continue;
     if (b.getClientRects().length > 0 || b.closest('#more-panel')) out.push(id);
@@ -80,7 +80,7 @@ export async function smokeEmbed({ newContext, url, check, watch, ready }) {
     try {
       const st = await page.evaluate(() => ({ embed: document.documentElement.dataset.embed, lang: document.documentElement.lang, view: window.__showcase.viewMode }));
       check('embed: #embed=1 in the hash works (lang, view)', st.embed === '1' && st.lang === 'tr' && st.view === 'xray', JSON.stringify(st));
-      check('embed: tools=about,help,lang shows About, Help and the language switch', (await visible(page, '#btn-help')) && (await page.locator('#help #btn-about').count()) === 1 && (await page.evaluate(() => { const l = document.querySelector('#controls .lang'); return !!l && !l.hasAttribute('data-embed-off'); })));
+      check('embed: tools=about,help,lang shows About, Help and the language switch', (await visible(page, '#btn-help')) && (await page.locator('#help #btn-about').count()) === 1 && (await page.evaluate(() => { const l = document.querySelector('.lang:not(.intro-lang)'); return !!l && !l.hasAttribute('data-embed-off'); })));
     } finally { await ctx.close(); }
   }
   {
@@ -88,7 +88,7 @@ export async function smokeEmbed({ newContext, url, check, watch, ready }) {
     const evil = '?embed=1&lang=xx&accent=red%3Bcolor&env=%3Cb%3E&airflow=2&view=zzz&story=yes&bg=%22%3E%3Cscript%3Ewindow.__pwn=1%3C%2Fscript%3E&tools=%3Cimg%20src%3Dx%20onerror%3Dwindow.__pwn%3D1%3E,bogus';
     const { ctx, page } = await open(600, 400, evil);
     try {
-      const st = await page.evaluate(() => ({ lang: document.documentElement.lang, accent: document.documentElement.style.getPropertyValue('--accent'), env: window.__showcase.environment.current, bg: document.documentElement.dataset.embedBg ?? null, pwn: window.__pwn ?? null, injected: document.querySelectorAll('img[src="x"], body script:not([src]):not(#poster-boot)').length, story: window.__showcase.app.story.active }));
+      const st = await page.evaluate(() => ({ lang: document.documentElement.lang, accent: document.documentElement.style.getPropertyValue('--accent'), env: window.__showcase.environment.current, bg: document.documentElement.dataset.embedBg ?? null, pwn: window.__pwn ?? null, injected: document.querySelectorAll('img[src="x"], body script:not([src]):not(#poster-boot):not(#intro-boot)').length, story: window.__showcase.app.story.active }));
       check('embed params: invalid or hostile values are ignored (lang, accent, env, bg, story) and nothing is injected', st.lang === 'en' && st.accent === '' && st.env === 'studio' && st.bg === null && st.pwn === null && st.injected === 0 && st.story === false, JSON.stringify(st));
       check('embed params: unknown tools fall back to the default bar', same(await tools(page), DEFAULT), (await tools(page)).join());
     } finally { await ctx.close(); }
@@ -150,9 +150,9 @@ export async function smokeEmbed({ newContext, url, check, watch, ready }) {
       await ready(page);
       await page.click('#btn-inspect');
       await page.waitForTimeout(1500);
-      await page.click('#btn-share');
-      check('configurator: Embed is an item of the Share popover (no header button of its own)', (await visible(page, '#share-embed')) && !(await page.locator('#btn-embed').count()));
-      await page.click('#share-embed');
+      await page.click('#btn-viewlink');
+      check('configurator: Embed is an item of the Share popover (no header button of its own)', (await visible(page, '#vl-embed')) && !(await page.locator('#btn-embed').count()));
+      await page.click('#vl-embed');
       await page.waitForSelector('#embed-config.open');
       const code = () => page.inputValue('#embed-config .ecfg-code');
       const first = await code();
@@ -189,15 +189,15 @@ export async function smokeEmbed({ newContext, url, check, watch, ready }) {
       await page.waitForFunction(() => document.getElementById('embed-config').hidden, null, { timeout: 2000 });
       check('configurator: Esc closes it', true);
       // TR strings
-      await page.click('#controls .lang button[data-lang="tr"]');
+      await page.click('.lang:not(.intro-lang) button[data-lang="tr"]');
       await page.waitForTimeout(900);
-      await page.click('#btn-share');
-      await page.click('#share-embed');
+      await page.click('#btn-viewlink');
+      await page.click('#vl-embed');
       await page.waitForSelector('#embed-config.open');
-      check('configurator: Turkish strings (item, title, Copy)', (await page.textContent('#share-embed .lbl')) === 'Sitenize göm' && (await page.textContent('#ecfg-title')) === 'Bu vitrini sitenize gömün' && (await page.textContent('#embed-config .ecfg-copy')) === 'Kopyala');
+      check('configurator: Turkish strings (item, title, Copy)', (await page.textContent('#vl-embed .lbl')) === 'Siteye göm' && (await page.textContent('#ecfg-title')) === "Showroom'u sitenize gömün" && (await page.textContent('#embed-config .ecfg-copy')) === 'Kopyala');
       await page.keyboard.press('Escape');
-      await page.click('#btn-share');
-      const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), page.click('#share-png')]);
+      await page.click('#btn-viewlink');
+      const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), page.click('#vl-png')]);
       check('png: Save PNG in the Share popover of the normal page saves a view too', /^turbofan-[a-z0-9-]+\.png$/.test(dl.suggestedFilename()), dl.suggestedFilename());
     } finally { await ctx.close(); }
     const mctx = await newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
@@ -208,11 +208,11 @@ export async function smokeEmbed({ newContext, url, check, watch, ready }) {
       await ready(mp);
       await mp.tap('#btn-inspect');
       await mp.waitForTimeout(1200);
-      const where = await mp.evaluate(() => ({ share: document.getElementById('btn-share').parentElement.className, shareShown: getComputedStyle(document.getElementById('btn-share')).display !== 'none', embHeader: document.getElementById('btn-embed') ? 'present' : 'none', over: document.documentElement.scrollWidth > innerWidth }));
+      const where = await mp.evaluate(() => ({ share: document.getElementById('btn-viewlink').parentElement.className, shareShown: getComputedStyle(document.getElementById('btn-viewlink')).display !== 'none', embHeader: document.getElementById('btn-embed') ? 'present' : 'none', over: document.documentElement.scrollWidth > innerWidth }));
       check('phone: Share is the header icon (Embed is an item of its sheet), the bar keeps its five buttons, no overflow', where.share === 'top-actions' && where.shareShown && where.embHeader === 'none' && !where.over, JSON.stringify(where));
-      await mp.tap('#btn-share');
+      await mp.tap('#btn-viewlink');
       await mp.waitForTimeout(300);
-      await mp.tap('#share-embed');
+      await mp.tap('#vl-embed');
       await mp.waitForSelector('#embed-config.open');
       const o = await mp.evaluate(() => { const c = document.querySelector('#embed-config .modal-card'); const st = document.querySelector('#embed-config .ecfg-stage').getBoundingClientRect(), sc = document.querySelector('#embed-config .ecfg-scaler').getBoundingClientRect(); return { x: c.scrollWidth > c.clientWidth + 1, inside: sc.left >= st.left && sc.right <= st.right + 0.5 }; });
       check('phone: the configurator fits the screen without sideways scrolling, the preview fits its box', !o.x && o.inside, JSON.stringify(o));

@@ -1,8 +1,24 @@
-import { BackSide, Box3, BufferGeometry, Color, Material, Matrix4, MathUtils, Mesh, MeshStandardMaterial, Object3D, Quaternion, ShaderMaterial, Sphere, Vector2, Vector3, Vector4 } from 'three';
+import { BackSide, Box3, BufferGeometry, Color, DoubleSide, FrontSide, Material, Matrix4, MathUtils, Mesh, MeshStandardMaterial, Object3D, Quaternion, ShaderMaterial, Sphere, Vector2, Vector3, Vector4, NoBlending, NormalBlending, type Side } from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { fastRaycast } from './blockRaycast';
 import { T, ease, reducedMotion, tween, type Tween } from './motion';
 import type { AnimDef, PartDef, Product, ViewMode } from './types';
+
+/** Hooks of the lazy look chunk (src/look), all optional: without it the rig draws the model as the file has it. */
+export const lookHook: {
+  /** Adds a surface shader to a material whose `userData.look` names one, on top of the rig's own changes. */
+  patch?: (sh: Parameters<Material['onBeforeCompile']>[0], kind: string, mesh: Mesh) => void;
+  /** Colour of a mesh's flat cut face, null = none. */
+  cap?: (m: Mesh, part: string, spool: string | undefined, cut: { value: Vector4 }) => string | null;
+  /** Every frame: explode amount, section amount, opacity of the outer shell. */
+  tick?: (explode: number, section: number, shell: number) => void;
+  /** Light tier (src/look/light.ts): variant of the program, compiling the variants ahead, and solid parts first also while a section is on. */
+  key?: () => string;
+  warm?: (compile: () => void) => void;
+  solid?: boolean;
+  /** Light tier: parts faded by a view mode (X-ray) show one wall too, not only the ones dimmed round a card. */
+  oneSided?: boolean;
+} = {};
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
@@ -23,7 +39,7 @@ interface Mover {
 /** Colour, metalness and roughness of a mesh without a tint, and how far the tint has been applied. */
 interface Look { base: Color; metal: number; rough: number; tint: Color; metalT: number; roughT: number; amt: number }
 
-const SPOOL_COLOR = { lp: '#3d8bff', hp: '#ff7a1a' } as const;
+const SPOOL_COLOR = { lp: '#3d8bff', ip: '#2fb5ab', hp: '#ff7a1a' } as const;
 /** Colour the hot section takes on at full heat, as a linear additive tint (a warm metal colour, not a light source). */
 const HEAT_LOW = new Vector3(0.9, 0.2, 0.07);
 /** ...and towards a lighter amber at full heat: bright orange reads as hot metal, a dim saturated orange on a dark base reads as rust or dirt. */
@@ -39,6 +55,30 @@ const GHOST = 0.22;
 const LIFT_FRAC = 0.055;
 interface LiftState { k: number; goal: number; dir: Vector3 | null; wait: number }
 
+/** A door of a part: the node that swings, by how many degrees, about which hinge. */
+interface Door { node: Object3D; deg: number; hinge: Vector3 }
+/** A part at rest, for the framing: the way it travels in a full explode, its box, its place, and its sampled points (one set for the body, one per door). */
+interface Rest { way: Vector3; box: Box3; at: Matrix4; thin: boolean; sets: { pts: Vector3[]; door?: Door }[] }
+
+/** Directions in which the outside of a part is looked for: so close to each other that a fit moves by at most 0.4 % of the part's radius. */
+const LOOKS = 600;
+/** The points of a set that lie furthest out in some direction: they alone decide a fit, the middle of a silhouette and a screen rectangle. */
+function outside(pts: Vector3[]): Vector3[] {
+  const n = pts.length, a = new Float32Array(n * 3), keep = new Set<number>(), dir = new Vector3();
+  if (n < 100) return pts;
+  pts.forEach((p, i) => p.toArray(a, i * 3));
+  for (let k = -6; k < LOOKS; k++) {
+    // the six axis directions first (a box stays exact), then an even spiral over the sphere
+    if (k < 0) dir.set(0, 0, 0).setComponent((k + 6) >> 1, k & 1 ? 1 : -1);
+    else dir.setFromSphericalCoords(1, Math.acos(1 - (2 * k + 1) / LOOKS), k * 2.399963);
+    const { x, y, z } = dir;
+    let best = -Infinity, at = 0;
+    for (let i = 0, j = 0; i < n; i++, j += 3) { const d = a[j] * x + a[j + 1] * y + a[j + 2] * z; if (d > best) { best = d; at = i; } }
+    keep.add(at);
+  }
+  return [...keep].map((i) => pts[i]);
+}
+
 interface Anim { def: AnimDef; obj: Object3D; mover: Mover; phase: number }
 
 export interface Part {
@@ -52,6 +92,8 @@ const meshesOf = (obj: Object3D): Mesh[] => {
   obj.traverse((o) => { if ((o as Mesh).isMesh) out.push(o as Mesh); });
   return out;
 };
+
+interface SortItem { id: number; groupOrder: number; renderOrder: number; z: number; material: Material }
 
 /**
  * Everything that moves the model: explode, part animations, ghost fade, part highlight.
@@ -75,11 +117,14 @@ export class Rig {
   onViewModeChange?: (mode: ViewMode) => void;
 
   private movers = new Map<Object3D, Mover>();
+  /** Parts that open instead of only sliding: child nodes with `extras.door` (degrees, hinge y and z) swing about the x axis as their part explodes. */
+  private doors = new Map<string, Door[]>();
   private anims: Anim[] = [];
   private maxOrder = 0;
   private dur: number;
   private stagger: number;
-  private reverse = false;
+  /** The parts come back in the order they left, so on the way back the same amount is another arrangement. */
+  reverse = false;
   private explodeTween?: Tween;
   private ghostTween?: Tween;
   private ghostMeshes: Mesh[] = [];
@@ -104,7 +149,6 @@ export class Rig {
   private litParts = new Set<string>();
   /** Hot-section shares per part id (product.json `hot`). */
   private hot: Record<string, number>;
-  private zeroHeat = { value: new Vector3() };
   /** Strength of the lit part's brightening: the lighting module raises it a little in the focus setup. */
   focusGain = 1;
   /** Hot-gas glow of the hot section (0-1, eased by the lighting module). */
@@ -207,6 +251,7 @@ export class Rig {
       this.anims.push({ def, obj, mover: this.mover(obj), phase: 0 });
     }
     this.applyPositions();
+    this.warmFit(2500);
   }
 
   /** Registers a part's node with everything that tracks meshes: the explode mover, heat share, view-mode fades, tints, draw order. */
@@ -219,17 +264,19 @@ export class Rig {
       mv.distance = def.explode.distance;
       mv.order = def.explode.order;
     }
+    const doors = obj.children.filter((c) => c.userData.door).map((node) => { const [deg, y, z] = node.userData.door as number[]; return { node, deg, hinge: new Vector3(0, y, z) }; });
+    if (doors.length) this.doors.set(def.id, doors); else this.doors.delete(def.id);
     const hot = this.hot[def.id];
-    if (hot) for (const m of part.meshes) { const u = { value: new Vector3() }; this.heatUniform.set(m, u); this.heatShare.push({ u, w: hot }); }
+    if (hot) for (const m of part.meshes) this.heatShare.push({ u: this.heatOf(m), w: hot });
     if (def.ghost) this.ghostMeshes.push(...part.meshes);
     if (def.casing) this.casingMeshes.push(...part.meshes);
     for (const m of part.meshes) {
       this.owner.set(m, def);
-      if (def.hideWhenExploded?.includes(m.name)) { this.loose.set(m, 1); this.fadeMeshes.add(m); }
-      if (def.ghost || def.casing || def.fade || def.tint || def.spool || def.overlayFade !== undefined) this.fadeMeshes.add(m);
-      if (def.tint || def.spool === 'lp' || def.spool === 'hp') {
+      if (def.hideWhenExploded?.includes(m.name) || m.userData.cover) { this.loose.set(m, 1); }
+      if (this.fades(def, m)) this.fadeMeshes.add(m);
+      if (def.tint || (def.spool && def.spool !== 'static')) {
         const std = (Array.isArray(m.material) ? m.material[0] : m.material) as MeshStandardMaterial;
-        this.looks.set(m, { base: std.color.clone(), metal: std.metalness, rough: std.roughness, tint: new Color(), metalT: std.metalness, roughT: std.roughness, amt: 0 });
+        if (std.color) this.looks.set(m, { base: std.color.clone(), metal: std.metalness, rough: std.roughness, tint: new Color(), metalT: std.metalness, roughT: std.roughness, amt: 0 });
       }
       // Fadeable meshes are transparent-capable from the start, so no fade ever changes their shader.
       if (this.fadeMeshes.has(m)) {
@@ -259,6 +306,7 @@ export class Rig {
       this.fadeMeshes.delete(m); this.isoOn.delete(m); this.lit.delete(m);
     }
     this.lifts.delete(part.def.id);
+    this.rest.delete(part.def.id);
   }
 
   /**
@@ -296,19 +344,20 @@ export class Rig {
     this.bindPart(part);
     // a spinning node inside the old one (none of the shipped products has that) follows by name
     for (const a of this.anims) { let o: Object3D | null = a.obj; while (o && o !== old) o = o.parent; if (o) { const n = next.getObjectByName(a.def.node); if (n) { a.obj = n; a.mover = this.mover(n); } } }
-    if (this.caps.length) for (const m of part.meshes) this.addCap(m);
+    if (this.capMat) for (const m of part.meshes) this.addCap(m);
     return old;
   }
 
   /** After parts were swapped: everything derived from the old geometry is measured again, explode, fades, section, isolation and highlight are put back. */
   private settleSwap() {
-    this.samples = undefined; this.restRadius = 0; this.sectionBox.makeEmpty();
+    this.restRadius = 0; this.sectionBox.makeEmpty();
     this.applyPositions();
     this.fadeLoose();
     this.refresh(true);
     if (this.sectionT > 0) this.setSection(this.sectionT);
     if (this.isoParts.size) this.isolate(this.isoParts);
     if (this.litParts.size) this.highlight(this.litParts);
+    this.warmFit(400);
   }
 
   /**
@@ -316,7 +365,15 @@ export class Rig {
    * (renderer.compileAsync) before swapPart puts it in: the lite -> full model swap does that to stay invisible. Safe to call twice.
    */
   prepare(node: Object3D) {
-    node.traverse((o) => { const m = o as Mesh; if (m.isMesh && !this.prepared.has(m)) { this.prepared.add(m); this.prepareMesh(m); } });
+    const def = [...this.parts.values()].find((p) => p.def.node === node.name)?.def;
+    node.traverse((o) => { const m = o as Mesh; if (m.isMesh && !this.prepared.has(m)) { this.prepared.add(m); this.prepareMesh(m); }
+      // `transparent` is part of the shader's key: set before the ahead-of-time compile, or the swap would link every shader again, frozen
+      if (m.isMesh && def && this.fades(def, m)) for (const mat of [m.material].flat()) mat.transparent = true; });
+  }
+
+  /** Meshes whose opacity a view mode, the explode or the spool overlay changes. */
+  private fades(def: PartDef, m: Mesh): boolean {
+    return !!(def.ghost || def.casing || def.fade || def.tint || def.spool || def.overlayFade !== undefined || def.hideWhenExploded?.includes(m.name) || m.userData.cover);
   }
 
   /**
@@ -333,12 +390,14 @@ export class Rig {
     for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
       const u = { value: 1 }, l = { value: 0 };
       list.push(u); lifts.push(l);
+      mat.forceSinglePass = true; // three.js draws a two-sided see-through material twice a frame and looks its shader up again each time: most of the engine is one
+      const kind = mat.userData.look as string | undefined;
       mat.onBeforeCompile = (sh) => {
         sh.uniforms.uDim = u;
         sh.uniforms.uLift = l;
         sh.uniforms.uCut = this.cut;
         sh.uniforms.uCapOn = capOn;
-        sh.uniforms.uHeat = this.heatUniform.get(m) ?? this.zeroHeat;
+        sh.uniforms.uHeat = this.heatOf(m);
         const rim = sh.fragmentShader.includes('vViewPosition') && sh.fragmentShader.includes('<normal_fragment_begin>')
           ? 'float rimF = 1.0 - abs(dot(normalize(normal), normalize(-vViewPosition)));\n\toutgoingLight += uLift * (0.1 + 0.55 * pow(rimF, 2.0)) * vec3(1.0, 0.98, 0.95);'
           : 'outgoingLight += uLift * 0.08;';
@@ -346,8 +405,9 @@ export class Rig {
         sh.fragmentShader = sh.fragmentShader
           .replace('void main() {', 'uniform float uDim;\nuniform float uLift;\nuniform vec4 uCut;\nuniform float uCapOn;\nuniform vec3 uHeat;\nvarying vec3 vCutPos;\nvoid main() {\n\tif (dot(vCutPos, uCut.xyz) > uCut.w) discard;\n\tif (uCapOn > 0.5 && !gl_FrontFacing) discard;')
           .replace('#include <opaque_fragment>', `outgoingLight *= uDim;\n\t${rim}\n\toutgoingLight += uHeat;\n\t#include <opaque_fragment>`);
+        if (kind) lookHook.patch?.(sh, kind, m);
       };
-      mat.customProgramCacheKey = () => 'dim3';
+      mat.customProgramCacheKey = () => `dim3${kind ?? ''}${m.geometry.attributes.ringAt ? 'r' : ''}${lookHook.key?.() ?? ''}`;
     }
     this.dimOf.set(m, list);
     this.liftOf.set(m, lifts);
@@ -366,8 +426,6 @@ export class Rig {
   get hasAnimations() { return this.anims.length > 0; }
   get hasGhost() { return this.ghostMeshes.length > 0; }
   get hasCasing() { return this.casingMeshes.length > 0; }
-  get hasSpools() { return this.looks.size > 0; }
-  get ghostOn() { return this.viewMode === 'xray'; }
   get hasExplode() { return this.maxOrder > 0 || [...this.movers.values()].some((m) => m.distance !== 0); }
 
   /** Meshes that currently block hotspot sight lines and clicks (ghosted housing does not). */
@@ -381,6 +439,12 @@ export class Rig {
     return !!m && this.targetAlpha(m, this.viewMode) < 0.5;
   }
 
+  /** True while the view mode leaves the part out altogether (the casing in Casing off). */
+  removed(partId: string): boolean {
+    const m = this.parts.get(partId)?.meshes[0];
+    return !!m && this.targetAlpha(m, this.viewMode) < 0.02;
+  }
+
   /** True when a rotate animation spins this node about its own origin. */
   spins(obj: Object3D): boolean { return this.anims.some((a) => a.obj === obj && a.def.type === 'rotate'); }
 
@@ -390,6 +454,8 @@ export class Rig {
    */
   unspunWorld(obj: Object3D, local: Vector3, out: Vector3): Vector3 {
     const m = this.movers.get(obj);
+    const doors = this.doors.size ? [...this.doors.values()].find((d) => d[0].node.parent === obj) : undefined;
+    if (doors) return doors.find((d) => d.hinge.z * local.z >= 0)!.node.localToWorld(out.copy(local)); // a point on a door swings with it
     if (!m || !obj.parent || !this.spins(obj)) return obj.localToWorld(out.copy(local));
     obj.parent.updateWorldMatrix(true, false);
     this.tmpM.compose(obj.position, m.baseQuat, obj.scale);
@@ -422,8 +488,9 @@ export class Rig {
   /** Loose meshes (a ring of balls that hangs in mid-air once the hub opens) dissolve as the engine comes apart. */
   private fadeLoose() {
     if (!this.loose.size) return;
-    const k = 1 - ease.inOutQuad(clamp01((this.explodeT - 0.02) / 0.1));
+    const apart = 1 - ease.inOutQuad(clamp01((this.explodeT - 0.02) / 0.1)), cut = 1 - clamp01(this.sectionT / 0.08);
     for (const [m] of this.loose) {
+      const k = m.userData.cover === 1 ? cut : apart; // `extras.cover` 1: a fairing that hides what the cutaway shows
       this.loose.set(m, k);
       const a = (this.alpha.get(m) ?? 1) * k * (this.iso.get(m) ?? 1);
       m.visible = a > 0.004;
@@ -463,85 +530,142 @@ export class Rig {
     for (const m of this.movers.values()) {
       m.obj.position.copy(m.base).addScaledVector(m.axis, m.distance * this.progress(m, this.explodeT)).add(m.anim).add(m.lift);
     }
+    for (const [id, doors] of this.doors) for (const d of doors) this.swing(id, d, this.explodeT).decompose(d.node.position, d.node.quaternion, d.node.scale);
+  }
+
+  /** Pose of a door in its part's space at explode amount `t`. */
+  private swing(partId: string, d: { deg: number; hinge: Vector3 }, t: number): Matrix4 {
+    const m = this.movers.get(this.parts.get(partId)!.obj);
+    const q = new Matrix4().makeRotationX(MathUtils.degToRad(d.deg) * (m ? this.progress(m, clamp01(t)) : 0));
+    return q.setPosition(d.hinge.clone().sub(d.hinge.clone().applyMatrix4(q)));
+  }
+
+  /**
+   * What the framing plans with, measured once per part node, assembled and unspun: its box, how far it travels and its surface sample.
+   * Every explode step only moves these; measuring the meshes again at each step cost an iPad 10 ms a frame.
+   */
+  private rest = new Map<string, Rest>();
+  /** Goes up when the background pass has thinned the samples: a kept surface set is then worth reading again. */
+  fitRev = 0;
+  private fitTimer = 0;
+
+  private restOf(id: string): Rest {
+    let r = this.rest.get(id);
+    if (r) return r;
+    const { obj } = this.parts.get(id)!, m = this.movers.get(obj), doors = this.doors.get(id) ?? [], parent = obj.parent;
+    const pos = obj.position.clone(), turn = obj.quaternion.clone();
+    if (m) { obj.position.copy(m.base); obj.quaternion.copy(m.baseQuat); }
+    for (const d of doors) this.swing(id, d, 0).decompose(d.node.position, d.node.quaternion, d.node.scale);
+    obj.updateWorldMatrix(true, true);
+    const way = m && parent ? parent.localToWorld(m.base.clone().addScaledVector(m.axis, m.distance)).sub(parent.localToWorld(m.base.clone())) : new Vector3();
+    const v = new Vector3();
+    const take = (top: Object3D, skip: Object3D[]) => {
+      const pts: Vector3[] = [];
+      top.traverse((o) => {
+        if (skip.includes(o.parent!) || o.name === 'cut_face') return;
+        const mesh = o as Mesh;
+        const pa = mesh.isMesh ? mesh.geometry?.getAttribute('position') : undefined;
+        if (!pa) return;
+        const step = Math.max(1, Math.floor(pa.count / 300));
+        for (let i = 0; i < pa.count; i += step) pts.push(v.fromBufferAttribute(pa, i).applyMatrix4(mesh.matrixWorld).clone());
+      });
+      return pts;
+    };
+    const at = obj.matrixWorld.clone(), back = at.clone().invert();
+    r = {
+      way, box: new Box3().setFromObject(obj), at, thin: false,
+      sets: [{ pts: take(obj, doors.map((d) => d.node)) }, ...doors.map((door) => ({ door, pts: take(door.node, []).map((p) => p.applyMatrix4(back)) }))], // a door's points: closed, in the part's space
+    };
+    this.rest.set(id, r);
+    obj.position.copy(pos); obj.quaternion.copy(turn);
+    for (const d of doors) this.swing(id, d, this.explodeT).decompose(d.node.position, d.node.quaternion, d.node.scale);
+    obj.updateWorldMatrix(false, true);
+    return r;
+  }
+
+  /** In the background, a part at a time: only the points on a part's outside stay in its sample (no others ever decide a fit). */
+  private warmFit(wait: number) {
+    clearTimeout(this.fitTimer);
+    this.fitTimer = window.setTimeout(() => {
+      for (const id of this.parts.keys()) {
+        const r = this.restOf(id);
+        if (r.thin) continue;
+        for (const s of r.sets) s.pts = outside(s.pts);
+        r.thin = true;
+        this.warmFit(30);
+        return;
+      }
+      this.fitRev++;
+    }, wait);
   }
 
   /** World-space offset of a part from its assembled position at explode amount `t` (0..1). */
   displacementAt(partId: string, t: number): Vector3 {
     const part = this.parts.get(partId);
     const m = part && this.movers.get(part.obj);
-    if (!part || !m || !part.obj.parent) return new Vector3();
-    const parent = part.obj.parent;
-    const at = m.base.clone().addScaledVector(m.axis, m.distance * this.progress(m, clamp01(t)));
-    return parent.localToWorld(at).sub(parent.localToWorld(m.base.clone()));
+    return m ? this.restOf(partId).way.clone().multiplyScalar(this.progress(m, clamp01(t))) : new Vector3();
   }
 
-  /** Bounding box of a part as it will be at explode amount `t`. */
+  /** Bounding box of a part as it will be at explode amount `t` (without the selection lift: the poses and the free-area checks do not depend on it). */
   partBox(partId: string, t = this.explodeT): Box3 {
-    const part = this.parts.get(partId);
-    if (!part) return new Box3();
-    // the selection lift is a presentation: framing plans without it, so the poses and the free-area checks do not depend on it
-    return this.bounds(part.obj).translate(this.displacementAt(partId, t).sub(this.displacementAt(partId, this.explodeT)).sub(this.liftWorld(partId)));
+    if (!this.parts.has(partId)) return new Box3();
+    if (this.doors.has(partId)) return new Box3().setFromPoints(this.moved(partId, t));
+    return this.restOf(partId).box.clone().translate(this.displacementAt(partId, t));
   }
 
   /** Bounding box of the whole model as it will be at explode amount `t`. */
   boxAt(t: number): Box3 {
     const box = new Box3();
     for (const id of this.parts.keys()) { box.union(this.partBox(id, t)); }
-    return box.isEmpty() ? this.bounds() : box;
+    return box.isEmpty() ? new Box3().setFromObject(this.root) : box;
   }
-
-  private samples?: { id: string; t0: number; pts: Vector3[] }[];
 
   /**
    * Sample of the model's real surface points (world space) as it will be at explode amount `t`: the camera fits the
    * silhouette with these instead of the bounding box, which is far taller than a round, tapering engine seen from above.
    */
-  surfaceAt(t: number): Vector3[] {
-    if (!this.samples) {
-      const v = new Vector3();
-      this.samples = [...this.parts.entries()].map(([id, part]) => {
-        const pts: Vector3[] = [];
-        part.obj.updateWorldMatrix(true, true);
-        part.obj.traverse((o) => {
-          const m = o as Mesh;
-          const pa = m.isMesh ? m.geometry?.getAttribute('position') : undefined;
-          if (!pa) return;
-          const step = Math.max(1, Math.floor(pa.count / 300));
-          for (let i = 0; i < pa.count; i += step) pts.push(v.fromBufferAttribute(pa, i).applyMatrix4(m.matrixWorld).clone());
-        });
-        return { id, t0: this.explodeT, pts };
-      });
-    }
-    const out: Vector3[] = [];
-    for (const s of this.samples) {
-      const d = this.displacementAt(s.id, t).sub(this.displacementAt(s.id, s.t0));
-      for (const p of s.pts) out.push(p.clone().add(d));
-    }
-    return out;
+  surfaceAt(t: number): Vector3[] { return [...this.parts.keys()].flatMap((id) => this.moved(id, t)); }
+
+  private moved(id: string, t: number): Vector3[] {
+    const r = this.restOf(id), d = this.displacementAt(id, t);
+    return r.sets.flatMap((s) => {
+      const m = s.door ? r.at.clone().multiply(this.swing(id, s.door, t)) : null;
+      return s.pts.map((p) => { const q = p.clone(); if (m) q.applyMatrix4(m); return q.add(d); });
+    });
+  }
+
+  /** Boxes the camera keeps out of (parts that block the view in the current mode), with the parts at explode amount `t`. */
+  obstacleBoxes(t = this.explodeT): Box3[] {
+    return [...this.parts.keys()].filter((id) => !this.seeThrough(id) && !(this.doors.has(id) && t > 0.3)).map((id) => this.partBox(id, t));
   }
 
   /** Bounding sphere of a part as it will be at explode amount `t`. */
-  /** Spheres the camera keeps out of (parts that block the view in the current mode), with the parts at explode amount `t`. */
-  obstacleSpheres(t = this.explodeT): { c: Vector3; r: number }[] {
-    return [...this.parts.keys()].filter((id) => !this.seeThrough(id)).map((id) => { const s = this.partSphere(id, t); return { c: s.center, r: s.radius }; });
-  }
-
   partSphere(partId: string, t = this.explodeT): Sphere {
-    const part = this.parts.get(partId);
-    if (!part) return new Sphere();
-    const sph = this.bounds(part.obj).getBoundingSphere(new Sphere());
-    sph.center.sub(this.liftWorld(partId));
-    sph.center.add(this.displacementAt(partId, t)).sub(this.displacementAt(partId, this.explodeT));
-    return sph;
+    return this.parts.has(partId) ? this.partBox(partId, t).getBoundingSphere(new Sphere()) : new Sphere();
   }
 
   // ---- part animations ---------------------------------------------------------------------
+
+  private shadeKey = '';
+  private shadeRest = 0;
+  /** Whether the machine's shadow may differ from the last frame's: a part moved, faded, came or went (and one second after that), or a turning part stands in the open. Inside the closed casing the rotors throw none. */
+  shadowStirs(): boolean {
+    let seen = 0;
+    for (const m of this.allMeshes) if (m.visible) seen = (seen * 31 + m.id) % 1000003;
+    const key = `${this.explodeT.toFixed(4)}|${seen}`;
+    if (key !== this.shadeKey) { this.shadeKey = key; this.shadeRest = 60; }
+    if (this.playing && (this.explodeT > 0 || this.viewMode !== 'normal')) return true;
+    return this.shadeRest > 0 && this.shadeRest-- > 0;
+  }
 
   update(dt: number) {
     this.syncHighlight(dt);
     this.stepIsolation(dt);
     this.stepRegime(dt);
     this.updateCaps();
+    this.settleSolid();
+    this.settleSides();
+    lookHook.tick?.(this.explodeT, this.sectionT, this.ghostMeshes.length ? this.alpha.get(this.ghostMeshes[0]) ?? 1 : 1);
     if (!this.playing || this.anims.length === 0) return;
     dt *= this.timeScale * this.regimeFan;
     for (const a of this.anims) {
@@ -555,12 +679,52 @@ export class Rig {
     this.applyPositions();
   }
 
+  /**
+   * A fadeable part at full opacity is drawn without blending and before everything that blends (`solidFirst`), outer casings first: what
+   * they hide is then never shaded, which on a phone is most of the engine. `transparent` stays on, so no shader ever changes. With a cut
+   * or an outline on screen the plain order stays: both are drawn between the parts.
+   */
+  private settleSolid() {
+    let plain = this.sectionT > 0 && !lookHook.solid;
+    if (!plain) for (const h of this.hulls.values()) if (h.visible) { plain = true; break; }
+    for (const m of this.fadeMeshes) for (const mat of Array.isArray(m.material) ? m.material : [m.material]) mat.blending = !plain && mat.opacity > 0.999 && !mat.alphaTest /* a perforated sheet blends at its holes */ ? NoBlending : NormalBlending;
+  }
+
+  /**
+   * A dimmed part draws only the faces towards the camera: at that opacity its far walls add next to nothing, but they are half of all the
+   * layers a tablet has to blend while a card is open. Only the GPU's culling changes: the switch comes one frame after the part has reached
+   * its rest, when its see-through program (made ahead by `warmIsolation`) is already in use, and without `needsUpdate`, so nothing compiles.
+   */
+  private settleSides() {
+    for (const m of this.allMeshes) {
+      const rest = this.iso.get(m) === GHOST || !!lookHook.oneSided;
+      for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
+        const was = this.sides.get(mat);
+        if (rest && mat.transparent && mat.opacity < 0.98) {
+          if (was === undefined) { if (mat.side === DoubleSide) this.sides.set(mat, mat.side); } else mat.side = FrontSide;
+        } else if (was !== undefined) { mat.side = was; this.sides.delete(mat); }
+      }
+    }
+  }
+  private readonly sides = new WeakMap<Material, Side>();
+
+  /** Sort for the renderer's blended list: parts that `settleSolid` marked solid come first, outer before inner, near before far; then three's own order. */
+  static solidFirst(a: SortItem, b: SortItem): number {
+    const sa = a.material.blending === NoBlending, sb = b.material.blending === NoBlending;
+    if (a.groupOrder !== b.groupOrder) return a.groupOrder - b.groupOrder;
+    if (sa !== sb) return sa ? -1 : 1;
+    if (a.renderOrder !== b.renderOrder) return sa ? b.renderOrder - a.renderOrder : a.renderOrder - b.renderOrder;
+    if (a.z !== b.z) return sa ? a.z - b.z : b.z - a.z;
+    return a.id - b.id;
+  }
+
   // ---- view modes --------------------------------------------------------------------------
 
   /** Target opacity of a mesh in a view mode: x-ray fades the ghost parts, casing off removes the casing parts. */
   private targetAlpha(mesh: Mesh, mode: ViewMode): number {
     const def = this.owner.get(mesh);
     let a = 1;
+    if (mode === 'xray' && mesh.userData.cover) return 0;
     if (mode === 'xray') a = def?.fade?.xray ?? (def?.ghost ? 0.2 : 1);
     else if (mode === 'casingoff') a = def?.fade?.casingoff ?? (def?.casing ? 0 : 1);
     if (this.overlay && def?.overlayFade !== undefined) a = Math.min(a, def.overlayFade);
@@ -571,7 +735,7 @@ export class Rig {
   private targetTint(mesh: Mesh, mode: ViewMode): { color: Color; metal: number; rough: number } | null {
     const def = this.owner.get(mesh);
     if (!def) return null;
-    if (this.overlay && (def.spool === 'lp' || def.spool === 'hp')) return { color: new Color(SPOOL_COLOR[def.spool]), metal: 0.4, rough: 0.45 };
+    if (this.overlay && def.spool && def.spool !== 'static') return { color: new Color(SPOOL_COLOR[def.spool]), metal: 0.4, rough: 0.45 };
     if (def.tint && mode !== 'normal') return { color: new Color(def.tint), metal: 0.6, rough: 0.35 };
     return null;
   }
@@ -595,7 +759,7 @@ export class Rig {
       for (const mesh of meshes) {
         const a = from.get(mesh)! + (to.get(mesh)! - from.get(mesh)!) * k;
         this.alpha.set(mesh, a);
-        low = Math.min(low, a);
+        if (!mesh.userData.cover) low = Math.min(low, a);
         const shown = a * (this.loose.get(mesh) ?? 1) * (this.iso.get(mesh) ?? 1);
         mesh.visible = shown > 0.004;
         for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) setAlpha(mat, shown);
@@ -626,7 +790,7 @@ export class Rig {
     for (const mesh of this.fadeMeshes) {
       const a0 = this.targetAlpha(mesh, from), a = a0 + (this.targetAlpha(mesh, to) - a0) * k;
       this.alpha.set(mesh, a);
-      low = Math.min(low, a);
+      if (!mesh.userData.cover) low = Math.min(low, a);
       const shown = a * (this.loose.get(mesh) ?? 1) * (this.iso.get(mesh) ?? 1);
       mesh.visible = shown > 0.004;
       for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) setAlpha(mat, shown);
@@ -661,9 +825,6 @@ export class Rig {
     this.refresh(instant);
   }
 
-  /** Older entry point: x-ray on or off. */
-  setGhost(on: boolean, instant = false) { this.setViewMode(on ? 'xray' : 'normal', instant); }
-
   // ---- operating regime --------------------------------------------------------------------
 
   /**
@@ -687,6 +848,13 @@ export class Rig {
     this.applyHeat();
   }
 
+  /** A mesh's own heat value, made at the first request: the full model's shaders are compiled before its parts are bound, and a stand-in read then would never be replaced. */
+  private heatOf(m: Mesh) {
+    let u = this.heatUniform.get(m);
+    if (!u) this.heatUniform.set(m, u = { value: new Vector3() });
+    return u;
+  }
+
   private applyHeat() {
     // only the hottest regime tints: a dim orange on dark metal reads as rust, so idle and cruise stay untinted and takeoff is clearly hot
     const k = HEAT_MAX * MathUtils.smoothstep(this.regimeHeat, 0.45, 1);
@@ -708,17 +876,19 @@ export class Rig {
   /**
    * Longitudinal section: a plane parallel to the engine axis (+X) that removes the half of the model facing the viewer's
    * default side (+Z). `t` 0 = no cut, 1 = the plane passes through the axis (a half cutaway); in between it slides in from
-   * beyond the outer casing, so the cut first slices the nacelle, then the core. Cut faces are drawn as flat caps (see `buildCaps`).
+   * the model's front face, so the cut first slices the outer casing, then the core. Cut faces are drawn as flat caps (see `buildCaps`).
    */
   setSection(t: number) {
     t = clamp01(t);
     this.sectionT = t;
+    this.fadeLoose();
     if (t <= 0) { this.cut.value.set(0, 0, 1, 1e5); this.updateCaps(); return; }
     if (this.sectionBox.isEmpty()) this.sectionBox.copy(this.bounds());
-    const c = this.sectionBox.getCenter(new Vector3()), size = this.sectionBox.getSize(new Vector3());
-    const r = Math.max(size.y, size.z) / 2;
-    this.cut.value.set(0, 0, 1, c.z + r * 1.02 * (1 - t));
-    if (!this.caps.length) this.buildCaps();
+    // the shaft axis is z = 0 in every model: the cut ends on it (a hair in front), whatever stands out on one side of the machine, and it
+    // starts at the model's own front, so the first step of the slider already cuts
+    const r = Math.max(0, this.sectionBox.max.z);
+    this.cut.value.set(0, 0, 1, r * (0.0015 + 1.0185 * (1 - t)));
+    if (!this.capMat) this.buildCaps(); // once: a look module may draw its own faces and leave `caps` empty
     this.updateCaps();
   }
 
@@ -749,10 +919,19 @@ export class Rig {
     for (const m of this.allMeshes) this.addCap(m);
   }
 
+  private capTones = new Map<string, ShaderMaterial>();
   private addCap(m: Mesh) {
     if (!this.capMat) return;
+    const def = this.owner.get(m), tone = lookHook.cap && def ? lookHook.cap(m, def.id, def.spool, this.cut) : undefined;
+    if (tone === null) return;
+    let mat = this.capMat;
+    if (tone) {
+      mat = this.capTones.get(tone) ?? this.capMat.clone();
+      mat.uniforms.uCut = this.cut; mat.uniforms.uColor.value = new Color(tone); mat.uniforms.uLine.value = new Color(tone).lerp(new Color('#fff'), 0.25);
+      this.capTones.set(tone, mat);
+    }
     if (!m.geometry.getAttribute('normal')) m.geometry.computeVertexNormals();
-    const cap = new Mesh(m.geometry, this.capMat);
+    const cap = new Mesh(m.geometry, mat);
     cap.name = 'cap';
     cap.raycast = () => {};
     cap.frustumCulled = m.frustumCulled;
@@ -851,7 +1030,8 @@ export class Rig {
   }
 
   private liftSize() {
-    if (!this.restRadius) this.restRadius = this.bounds().getBoundingSphere(new Sphere()).radius;
+    // not bounds(): with doors that box plans without the lifts and asks for this size again
+    if (!this.restRadius) this.restRadius = new Box3().setFromObject(this.root).getBoundingSphere(new Sphere()).radius;
     return this.restRadius * LIFT_FRAC;
   }
 
@@ -890,9 +1070,10 @@ export class Rig {
    * drivers link them in the background), so the first isolation never stalls on a shader compile. The parts end as they were.
    */
   warmIsolation(renderer: import('three').WebGLRenderer, scene: import('three').Scene, camera: import('three').Camera) {
-    const flipped: Material[] = [];
+    const flipped: Material[] = [], compile = () => { renderer.compile(scene, camera); };
+    lookHook.warm?.(compile);
     for (const m of this.allMeshes) for (const mat of Array.isArray(m.material) ? m.material : [m.material]) if (!mat.transparent) { mat.transparent = true; mat.needsUpdate = true; flipped.push(mat); }
-    try { renderer.compile(scene, camera); } catch { /* the first isolation compiles then */ }
+    try { compile(); lookHook.warm?.(compile); } catch { /* the first isolation compiles then */ }
     for (const mat of flipped) { mat.transparent = false; mat.needsUpdate = true; }
   }
 
@@ -920,7 +1101,7 @@ export class Rig {
     // own material per hull (shared uniforms except the opacity) so each outline fades on its own
     const hm = this.outlineMat.clone();
     hm.uniforms = { ...this.outlineMat.uniforms, uAlpha: { value: 0 } };
-    const h = new Mesh(hullGeometry(m.geometry), hm);
+    const h = new Mesh(m.name === 'cut_face' ? m.geometry : hullGeometry(m.geometry), hm); // a cut face has no outline (its box is empty)
     h.renderOrder = Rig.ORDER_OUTLINE;
     h.raycast = () => {};
     h.frustumCulled = m.frustumCulled;
@@ -973,7 +1154,10 @@ export class Rig {
 
   // ---- measuring ---------------------------------------------------------------------------
 
-  bounds(obj: Object3D = this.root): Box3 { return new Box3().setFromObject(obj); }
+  bounds(obj: Object3D = this.root): Box3 {
+    // taken apart, the whole model is its parts' boxes at rest, moved: nothing is measured again while the slider runs
+    return obj === this.root && this.explodeT > 0 ? this.boxAt(this.explodeT) : new Box3().setFromObject(obj);
+  }
 }
 
 /**

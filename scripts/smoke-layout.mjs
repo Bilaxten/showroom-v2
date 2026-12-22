@@ -21,7 +21,7 @@ export async function smokeLayout({ newContext, check, url, ready, settle: settl
     const g = await page.evaluate(() => {
       const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
       const lines = (() => { const t = document.getElementById('title'); return Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight)); })();
-      const other = document.querySelector('#controls .lang button[data-lang="' + (document.documentElement.lang === 'tr' ? 'en' : 'tr') + '"]');
+      const other = document.querySelector('.lang:not(.intro-lang) button[data-lang="' + (document.documentElement.lang === 'tr' ? 'en' : 'tr') + '"]');
       const o = other.getBoundingClientRect(), hit = document.elementFromPoint(o.left + o.width / 2, o.top + o.height / 2);
       return { title: r('#title'), credit: r('#credit'), panel: r('#parts-panel'), controls: r('#controls'), other: { l: o.left, r: o.right, t: o.top, b: o.bottom, onTop: hit === other, inside: o.left >= 0 && o.right <= innerWidth }, lines, sw: document.documentElement.scrollWidth, vw: innerWidth };
     });
@@ -31,12 +31,12 @@ export async function smokeLayout({ newContext, check, url, ready, settle: settl
     check(`${tag}: the dock is inside the window and nothing scrolls sideways`, g.controls.l >= 0 && g.controls.r <= g.vw && g.controls.b <= h && g.sw <= g.vw, JSON.stringify({ c: g.controls, sw: g.sw }));
     if (lang === 'tr' && w === 768) {
       // a real tap on EN (the other language from TR) switches the language
-      const p = await page.evaluate(() => { const b = document.querySelector('#controls .lang button[data-lang="en"]').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+      const p = await page.evaluate(() => { const b = document.querySelector('.lang:not(.intro-lang) button[data-lang="en"]').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
       await page.touchscreen.tap(p.x, p.y);
       await page.waitForTimeout(700);
       check(`${tag}: a tap on EN in the dock switches the language`, (await page.evaluate(() => document.documentElement.lang)) === 'en');
     } else if (lang === 'en' && w === 768) {
-      const p = await page.evaluate(() => { const b = document.querySelector('#controls .lang button[data-lang="tr"]').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+      const p = await page.evaluate(() => { const b = document.querySelector('.lang:not(.intro-lang) button[data-lang="tr"]').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
       await page.touchscreen.tap(p.x, p.y);
       await page.waitForTimeout(700);
       check(`${tag}: a tap on TR in the dock switches the language (TR is reachable on an iPad in portrait)`, (await page.evaluate(() => document.documentElement.lang)) === 'tr');
@@ -58,7 +58,7 @@ export async function smokeLayout({ newContext, check, url, ready, settle: settl
     await settle(page, 900);
     const g = await page.evaluate(() => {
       const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
-      const card = document.getElementById('hs-panel'), cp = r('#hs-panel .card-share'), cr = r('#hs-panel');
+      const card = document.getElementById('hs-panel'), cp = r('#hs-panel .card-viewlink'), cr = r('#hs-panel');
       return { credit: r('#credit'), actions: r('.top-actions'), panel: r('#parts-panel'), card: cr, copy: cp, ctl: r('#controls'), h: innerHeight, scroll: card.scrollHeight > card.clientHeight, mh: getComputedStyle(card).maxHeight, st: card.scrollTop };
     });
     check(`${tag}: the credit is a corner line clear of the header tools and the dock`, g.credit.t >= g.ctl.b - 2 || g.credit.l >= g.ctl.r - 1 || g.credit.r <= g.ctl.l + 1, JSON.stringify({ credit: g.credit, ctl: g.ctl }));
@@ -89,8 +89,8 @@ export async function smokeLayout({ newContext, check, url, ready, settle: settl
     await page.waitForFunction(() => document.activeElement?.matches?.('.card-step[data-dir="prev"]'), null, { timeout: 3000 }).then(() => true).catch(() => false)
       .then((ok) => check('ui layout: after Previous the focus is on the Previous button', ok));
     // toast vs airflow legend
-    await page.locator('#hs-panel .card-share').click();
-    await page.locator('#share-copy').click();
+    await page.locator('#hs-panel .card-viewlink').click();
+    await page.locator('#vl-copy').click();
     await page.waitForTimeout(500);
     const tl = await page.evaluate(`({ toast: ${box('#toast')}, legend: ${box('#airflow-legend')}, on: document.getElementById('toast').classList.contains('on') })`);
     check('ui layout: the "Copied" toast does not sit on the airflow legend', tl.on && !overlap(tl.toast, tl.legend), JSON.stringify(tl));
@@ -100,10 +100,10 @@ export async function smokeLayout({ newContext, check, url, ready, settle: settl
     await page.waitForTimeout(500);
     await page.locator('#btn-dims').click();
     await page.waitForTimeout(900);
-    const before = await page.evaluate(`({ lang: ${box('#controls .lang')}, btns: ${box('#controls .buttons')}, tour: ${box('#btn-tour')} })`);
+    const before = await page.evaluate(`({ lang: ${box('.lang:not(.intro-lang)')}, btns: ${box('#controls .buttons')}, tour: ${box('#btn-tour')} })`);
     await page.locator('#btn-tour').click();
     await page.waitForTimeout(1800);
-    const during = await page.evaluate(`({ lang: ${box('#controls .lang')}, btns: ${box('#controls .buttons')}, tour: ${box('#btn-tour')}, bar: ${box('#tour')}, cap: ${box('#dims-caption')}, capOp: getComputedStyle(document.getElementById('dims-caption')).opacity })`);
+    const during = await page.evaluate(`({ lang: ${box('.lang:not(.intro-lang)')}, btns: ${box('#controls .buttons')}, tour: ${box('#btn-tour')}, bar: ${box('#tour')}, cap: ${box('#dims-caption')}, capOp: getComputedStyle(document.getElementById('dims-caption')).opacity })`);
     check('ui layout: starting the tour does not move the dock (language switch and tool buttons stay put)', Math.abs(before.lang.l - during.lang.l) < 1 && Math.abs(before.btns.l - during.btns.l) < 1 && Math.abs(before.btns.r - during.btns.r) < 1, JSON.stringify({ before: before.lang, during: during.lang }));
     check('ui layout: the tour bar does not sit on the dimension caption', !overlap(during.bar, during.cap) || Number(during.capOp) === 0, JSON.stringify({ bar: during.bar, cap: during.cap, op: during.capOp }));
     await page.keyboard.press('Escape');
@@ -132,7 +132,7 @@ export async function smokeLayout({ newContext, check, url, ready, settle: settl
     watch(page);
     await go(page);
     await free(page);
-    const g = await page.evaluate(() => ({ h1: parseFloat(getComputedStyle(document.getElementById('title')).fontSize), ctl: document.getElementById('controls').getBoundingClientRect().width, btn: document.getElementById('btn-reset').getBoundingClientRect().height, m: window.__showcase.modelRect(), left: document.getElementById('parts-panel').getBoundingClientRect().right }));
+    const g = await page.evaluate(() => ({ h1: parseFloat(getComputedStyle(document.getElementById('title')).fontSize), ctl: document.getElementById('controls').getBoundingClientRect().width, btn: document.getElementById('btn-tour').getBoundingClientRect().height, m: window.__showcase.modelRect(), left: document.getElementById('parts-panel').getBoundingClientRect().right }));
     check('ui layout: at 2560 px the interface scales up (title 40 px or more, taller buttons, a wider dock)', g.h1 >= 40 && g.btn >= 48 && g.ctl > 1500, JSON.stringify(g));
     check('ui layout: at 2560 px the assembled model sits right of the parts panel', g.m.l >= g.left - 4, JSON.stringify({ model: g.m.l, panelRight: g.left }));
     await ctx.close();
@@ -142,7 +142,7 @@ export async function smokeLayout({ newContext, check, url, ready, settle: settl
     await go(zp);
     await free(zp);
     await zp.evaluate(() => window.__showcase.hotspots.open('combustor')); await settle(zp, 900);
-    const c = await zp.evaluate(`({ card: ${box('#hs-panel')}, copy: ${box('#hs-panel .card-share')}, ctl: ${box('#controls')}, h: innerHeight, hint: getComputedStyle(document.getElementById('hint')).display })`);
+    const c = await zp.evaluate(`({ card: ${box('#hs-panel')}, copy: ${box('#hs-panel .card-viewlink')}, ctl: ${box('#controls')}, h: innerHeight, hint: getComputedStyle(document.getElementById('hint')).display })`);
     check('ui layout: at 200 % zoom (960x540) the card keeps its copy-link button in view and clear of the dock, and the hint is out of the way', !!c.copy && c.copy.b <= c.card.b + 0.5 && c.card.b <= c.ctl.t && c.hint === 'none', JSON.stringify(c));
     await z.close();
   }

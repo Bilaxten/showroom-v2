@@ -1,4 +1,4 @@
-import { isMobile, wireCollapsibles } from '../ui';
+import { addLayer, isMobile, wireCollapsibles } from '../ui';
 import type { App, ControlsApi } from './context';
 import { $, modeOf } from './dom';
 
@@ -7,13 +7,30 @@ export function installControls(app: App): ControlsApi {
   const { rig, stage, hotspots, tour, sheet, help, about, viewModes } = app;
   const { controls, slider, btnMotion, btnView, btnAirflow, btnReset, btnTour, btnExplode } = app.el;
 
+  /**
+   * One rule for every card: taking the machine apart (or putting it back) is about the whole of it, so an open card closes and
+   * the whole machine comes into the frame. `refit`: nothing else is about to move the camera (the slider).
+   */
+  const closeForExplode = (refit: boolean) => {
+    if (!hotspots.openId || tour.state === 'active') return;
+    app.pinned = null;
+    hotspots.close();
+    hotspots.giveBack(false);
+    if (refit) stage.refitWhole();
+    app.parts.syncPartButtons();
+    app.parts.restoreHighlight();
+    if (isMobile() && sheet.open && sheet.tab === 'info') sheet.setOpen(false);
+  };
+
   /** The explode button and the E key: play the full open (or the full close) through the same animation. */
   const toggleExplode = () => {
+    closeForExplode(false);
+    stage.prepareExplode();
     void rig.animateExplode(rig.explodeGoal > 0.5 ? 0 : 1);
     app.text.updateButtons();
   };
   /** One view-mode control: Full -> X-ray -> Casing off -> Full (only the modes this product has). */
-  const cycleView = () => rig.setViewMode(viewModes[(viewModes.indexOf(rig.viewMode) + 1) % viewModes.length]);
+  const cycleView = () => { rig.setViewMode(viewModes[(viewModes.indexOf(rig.viewMode) + 1) % viewModes.length]); hotspots.forget(); if (tour.state === 'idle' && !app.story.active) stage.refitWhole(); };
   const toggleMotion = () => { rig.playing = !rig.playing; app.text.updateButtons(); };
   /** One tour control: starts the tour; while a tour is open (running or paused) it restarts it at step 1. The popup's End tour closes it. */
   const toggleTour = () => { if (tour.state === 'idle' && !app.story.active) app.modes.startTour(); else app.modes.endTour(); };
@@ -28,7 +45,10 @@ export function installControls(app: App): ControlsApi {
     void stage.resetView();
   };
 
-  slider.addEventListener('input', () => { rig.cancelExplode(); rig.setExplode(Number(slider.value) / 100); });
+  // the value is read first: closing a card writes the slider back to the old amount
+  slider.addEventListener('input', () => { const t = Number(slider.value) / 100; closeForExplode(true); rig.cancelExplode(); rig.setExplode(t); });
+  // a close-up holds while the slider is dragged (the hand is on the slider); on release the camera eases back to the whole machine
+  slider.addEventListener('change', () => stage.refitWhole());
   btnExplode.addEventListener('click', toggleExplode);
   btnMotion.addEventListener('click', toggleMotion);
   btnAirflow.addEventListener('click', () => app.airflow.toggle());
@@ -50,19 +70,16 @@ export function installControls(app: App): ControlsApi {
   wireCollapsibles(() => app.framing.updateInsets());
 
   // ---- keyboard -----------------------------------------------------------------------------
+  // Escape: the tour or story, an open card and the phone sheet are layers of the stack (src/ui.ts); popovers, dialogs and the bar's panels join it themselves
+  addLayer(2, () => tour.state === 'active' || app.story.active || app.story.starting, () => app.modes.endTour());
+  addLayer(1, () => !!hotspots.openId, () => hotspots.close(true));
+  addLayer(0, () => isMobile() && sheet.open, () => sheet.setOpen(false));
+
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const target = e.target as HTMLElement;
     const key = e.key;
-    if (key === 'Escape') {
-      if (app.share?.isOpen) app.share.close(true);
-      else if (help.isOpen) help.close(true);
-      else if (about.isOpen) about.close();
-      else if (tour.state === 'active' || app.story.active) app.modes.endTour();
-      else if (hotspots.openId) hotspots.close();
-      else if (isMobile() && sheet.open) sheet.setOpen(false);
-      return;
-    }
+    if (key === 'Escape') return; // one stack of layers (src/ui.ts) closes the top one
     if (about.isOpen || modeOf() === 'intro') return;
     const onControl = !!target.closest('button, input, a, [role="tab"]');
     if (key === ' ') { if (!onControl) { e.preventDefault(); toggleMotion(); } return; }

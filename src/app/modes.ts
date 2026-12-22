@@ -1,4 +1,5 @@
 import type { App, ModesApi } from './context';
+import type { ViewMode } from '../types';
 import { modeOf, type Mode } from './dom';
 
 /** Intro / free / tour modes, the usage hint, and the entry points Inspect and the tour. */
@@ -29,6 +30,7 @@ export function installModes(app: App): ModesApi {
     if (modeOf() === mode) return;
     body.dataset.mode = mode;
     hotspots.visible = mode !== 'intro';
+    app.el.header.inert = mode === 'intro';
     stage.autoRotate = mode === 'intro';
     bus.emit('mode', mode);
     if (mode === 'intro') return;
@@ -42,11 +44,21 @@ export function installModes(app: App): ModesApi {
   const startExplore = () => {
     app.url.applyStart();
     setMode('free');
+    // the button that was pressed is gone with the intro: the keyboard goes on from the model
+    // (the ring shows only for somebody who came here by keyboard; a link or a script gets none until the next Tab)
+    const canvas = stage.renderer.domElement;
+    canvas.classList.toggle('quiet', !document.activeElement?.matches('button:focus-visible'));
+    canvas.addEventListener('blur', () => canvas.classList.remove('quiet'), { once: true });
+    canvas.focus({ preventScroll: true });
     void stage.resetView();
     showHint();
   };
 
-  const startTour = (from?: number, instant = false) => {
+  /** The viewer as the visitor had it when the guided tour began (story chapter and parts together): End puts it back. */
+  let before: { view: ViewMode; explode: number; section: number } | undefined;
+
+  const startTour = (from?: number, instant = false, handoff = false) => {
+    if (tour.state === 'idle' && !app.story.active && !handoff) before = { view: hotspots.ownView, explode: rig.explodeGoal, section: app.section.value };
     // no index: a paused tour resumes; otherwise the guided tour opens with its story chapter (when the product has one)
     if (from === undefined && tour.state !== 'paused' && app.story.has) { app.story.start(); return; }
     if (app.story.active) app.story.stop({ camera: false, handoff: true });
@@ -63,20 +75,29 @@ export function installModes(app: App): ModesApi {
     tour.prev();
   };
   /** Next: through the story beats, then the parts, then the end. */
-  const guidedNext = () => { if (app.story.active) app.story.next(); else tour.next(); };
+  const guidedNext = () => {
+    if (app.story.active) app.story.next();
+    // Next on the last part ends the tour the way End does, whatever the product: card closed, the machine as it was
+    else if (tour.state === 'active' && tour.index >= tour.length - 1) endTour();
+    else tour.next();
+  };
 
   /** Leave the tour and put the model back together. */
-  const endTour = () => {
-    if (app.story.active) { app.story.stop(); return; }
+  function endTour() {
+    if (app.story.active || app.story.starting) { app.story.stop(); return; }
     tour.stop();
     hotspots.close();
-    rig.setViewMode('normal');
+    hotspots.forget();
+    const was = before;
+    before = undefined;
+    rig.setViewMode(was?.view ?? 'normal');
     rig.setOverlay(false);
     rig.timeScale = 1;
-    void rig.animateExplode(0);
+    void rig.animateExplode(was?.explode ?? 0);
+    if (was && app.section.value !== was.section) void app.section.set(was.section);
     stage.homeActive = true;
     void stage.resetView();
-  };
+  }
 
   return { setMode, hideHint, showHint, startExplore, startTour, endTour, guidedPrev, guidedNext };
 }

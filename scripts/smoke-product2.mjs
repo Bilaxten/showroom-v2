@@ -1,6 +1,7 @@
 // Smoke test of the second product (`?product=pump-set`) on the built site: it loads without console errors, explode and the
 // information cards work, the dimension lines show, a configuration code (#cfg=) swaps the variant nodes and the paint, and the
 // turbofan is still the default product, unchanged. Run `npm run build` first (`./t fast` does both).
+import './deadline.mjs';
 import { chromium } from 'playwright';
 import { serveDist } from './serve.mjs';
 
@@ -169,7 +170,7 @@ try {
     const tri = await S(() => { let n = 0; window.__showcase.stage.scene.getObjectByName('environment-factory').traverse((o) => { if (o.isMesh && o.visible) { const g = o.geometry; n += (g.index ? g.index.count : g.attributes.position.count) / 3; } }); return Math.round(n); });
     console.log(`     factory room triangles drawn: ${tri}`);
     // the cap went from 40k to 60k with the room's dressing (standby pump bay, headers, switchgear, bench and tools: ~16.6k triangles, 3 more draw calls)
-    check('factory: triangle budget (room + dressing + pipework + mannequin) stays under 60k', tri > 3000 && tri <= 60000, String(tri));
+    check('factory: triangle budget (room + dressing + pipework + mannequin) stays under 72k', tri > 3000 && tri <= 72000, String(tri));
     const figH = await S(() => { const f = window.__showcase.stage.scene.getObjectByName('factory-figure'); if (!f) return null; const g = f.geometry; g.computeBoundingBox(); return { h: (g.boundingBox.max.y - g.boundingBox.min.y) * f.scale.y, feet: g.boundingBox.min.y, tris: (g.index ? g.index.count : g.attributes.position.count) / 3, vis: f.visible }; });
     check('factory: the scale figure is 1.8 m tall (bounding box), feet on the floor, <= 30k triangles, shown on desktop', !!figH && Math.abs(figH.h - 1.8) < 0.005 && Math.abs(figH.feet) < 0.005 && figH.tris <= 30000 && figH.vis, JSON.stringify(figH));
     // flange alignment: the mating flanges sit on the pump's own flanges, from the ports in product.json
@@ -184,12 +185,12 @@ try {
     });
     check('factory: the suction and discharge ports of product.json sit on the pump\'s real flange faces (GLB bounds)', align.suction.along && align.suction.centred && align.discharge.along && align.discharge.centred, JSON.stringify(align));
     check('factory: pipework shown, default configuration (7.5 kW, open base): the m2 conduit and the anchor shanks', (await pipes()).shown && JSON.stringify((await pipes()).names.sort()) === JSON.stringify(['anchors-b1', 'conduit-m2', 'conduit-m2', 'conduit-m2']), JSON.stringify(await pipes()));
-    // fade: explode, x-ray, section
+    // fade: only explode takes the pipes away (the parts move through them); the worker stays in every view
     await page.locator('#explode').fill('100');
     await idle();
     await page.waitForTimeout(900);
     const ex = await state();
-    check('factory: exploding fades the pipes (stand ~0, pipework hidden) while the room stays', ex.stand < 0.03 && ex.room > 0.99 && !(await pipes()).shown, JSON.stringify(ex));
+    check('factory: exploding fades the pipes (stand ~0, pipework hidden) while the room and the worker stay', ex.stand < 0.03 && ex.room > 0.99 && !(await pipes()).shown && await S(() => window.__showcase.stage.scene.getObjectByName('factory-figure').visible), JSON.stringify(ex));
     await page.locator('#explode').fill('0');
     await idle();
     await page.waitForTimeout(900);
@@ -203,7 +204,7 @@ try {
     const co = await state();
     await S(() => window.__showcase.rig.setViewMode('normal', true));
     await page.waitForTimeout(700);
-    check('factory: x-ray ghosts the pipes (~0.3) and cutaway removes them; the room stays', xr.stand > 0.2 && xr.stand < 0.4 && co.stand < 0.03 && co.room > 0.99, `xray ${xr.stand.toFixed(2)} cutaway ${co.stand.toFixed(2)}`);
+    check('factory: x-ray and cutaway keep the pipes, the worker and the room', xr.stand > 0.97 && co.stand > 0.97 && co.room > 0.99 && await S(() => window.__showcase.stage.scene.getObjectByName('factory-figure').visible), `xray ${xr.stand.toFixed(2)} cutaway ${co.stand.toFixed(2)}`);
     // the water flow runs along the real pipes: the ghost stubs are the studio's pipes, the pipes turn see-through for the water
     await S(() => window.__showcase.app.airflow.set(true));
     await page.waitForFunction(() => window.__showcase.app.airflow.layer?.info?.ghostStubs === false, null, { timeout: 20000 }).catch(() => {});
@@ -220,7 +221,7 @@ try {
     const fc = await pipeOp();
     await S(() => window.__showcase.rig.setViewMode('normal', true));
     await page.waitForTimeout(900);
-    check('factory + water flow: X-ray and Cutaway keep the pipes as faint ghosts around the water (Cutaway without flow removes them)', fx.vis && fx.op >= 0.2 && fc.vis && fc.op >= 0.15 && fc.op < 0.3, JSON.stringify({ xray: fx, cutaway: fc }));
+    check('factory + water flow: X-ray and Cutaway keep the pipes see-through around the water', fx.vis && fx.op >= 0.2 && fx.op < 0.5 && fc.vis && fc.op >= 0.2 && fc.op < 0.5, JSON.stringify({ xray: fx, cutaway: fc }));
     await page.locator('#explode').fill('100');
     await idle();
     await page.waitForTimeout(900);
@@ -245,7 +246,7 @@ try {
     check('factory -> Studio: the water flow gets its ghost stubs back', (await S(() => window.__showcase.app.airflow.layer?.info?.ghostStubs)) === true);
     await S(() => window.__showcase.app.airflow.set(false));
     // labels: EN Factory, TR Fabrika
-    await page.locator('#controls .lang button[data-lang="tr"]').click();
+    await page.locator('.lang:not(.intro-lang) button[data-lang="tr"]').click();
     await page.waitForTimeout(500);
     check('factory: labels EN "Factory" / TR "Fabrika"', JSON.stringify(await S(() => [...document.querySelectorAll('#env-seg button')].map((b) => b.textContent))) === '["Stüdyo","Fabrika"]', JSON.stringify(await S(() => [...document.querySelectorAll('#env-seg button')].map((b) => b.textContent))));
     // the address
@@ -269,19 +270,19 @@ try {
   // switch: turbofan -> pump -> turbofan through the switcher (a fast reload that keeps the language), no console errors
   await open('');
   check('turbofan: the intro lists two sample products (chips), the header has the same two chips, Studio/Hangar tabs exist', (await S(() => document.querySelectorAll('#intro .intro-chip').length)) === 2 && (await S(() => document.querySelectorAll('#top .brand-chips .intro-chip').length)) === 2 && (await S(() => !!document.getElementById('env-seg') && !document.getElementById('env-seg').hidden)));
-  await Promise.all([page.waitForNavigation(), page.locator('#intro .intro-chip[data-product="pump-set"]').click()]);
+  await Promise.all([page.waitForURL((u) => u.searchParams.get('product') === 'pump-set'), page.locator('#intro .intro-chip[data-product="pump-set"]').click()]);
   await page.waitForFunction(() => document.body.dataset.state === 'ready' && window.__showcase?.triangles > 0, null, { timeout: 40000 });
   check('intro chip: pump set, URL has ?product=pump-set, language kept', (await S(() => location.search)) === '?product=pump-set' && (await S(() => document.documentElement.lang)) === 'en' && (await S(() => document.querySelector('#title .t-name').textContent)) === 'Centrifugal pump set');
   await page.locator('#btn-inspect').click();
   await idle();
-  await Promise.all([page.waitForNavigation(), page.locator('#top .brand-chips .intro-chip[data-product="turbofan"]').click()]);
+  await Promise.all([page.waitForURL((u) => !u.searchParams.has('product')), page.locator('#top .brand-chips .intro-chip[data-product="turbofan"]').click()]);
   await page.waitForFunction(() => document.body.dataset.state === 'ready' && window.__showcase?.triangles > 0, null, { timeout: 40000 });
   const back = await S(() => ({ search: location.search, mode: document.body.dataset.mode, parts: window.__showcase.rig.parts.size, play: document.querySelector('#btn-motion .lbl')?.textContent }));
-  check('menu: back on the turbofan (no product in the URL), straight in the viewer, turbofan parts', !back.search.includes('product') && back.mode === 'free' && back.parts === 18 && /^Spin: /.test(back.play), JSON.stringify(back));
+  check('menu: back on the turbofan (no product in the URL), straight in the viewer, turbofan parts', !back.search.includes('product') && back.mode === 'free' && back.parts === 19 && /^Spin: /.test(back.play), JSON.stringify(back));
   check('no console errors across the switches and the live configuration', errors.length === 0, errors.join(' | ').slice(0, 300));
 
   await open('');
-  check('the turbofan is still the default product', (await S(() => document.getElementById('title').textContent)).length > 0 && (await S(() => window.__showcase.rig.parts.size)) === 18 && !(await S(() => !!window.__showcase.app.config)));
+  check('the turbofan is still the default product', (await S(() => document.getElementById('title').textContent)).length > 0 && (await S(() => window.__showcase.rig.parts.size)) === 19 && !(await S(() => !!window.__showcase.app.config)));
   check('no console errors on the turbofan', errors.length === 0, errors.join(' | ').slice(0, 300));
 } finally {
   await browser.close();

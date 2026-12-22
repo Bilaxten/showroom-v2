@@ -42,7 +42,7 @@ export interface PartDef {
   /** Tint (hex) the part takes on in the x-ray and casing-off views, so a shell reads as a chamber. */
   tint?: string;
   /** Spool the part belongs to: tinted blue (lp) or orange (hp) by the spool colour overlay. */
-  spool?: 'lp' | 'hp' | 'static';
+  spool?: 'lp' | 'ip' | 'hp' | 'static';
   /** Opacity of a static part while the spool colour overlay is on, so the turning parts stand out. */
   overlayFade?: number;
   /** Names of this part's meshes that fade out as soon as the engine is exploded (the model gives them nothing to hang on). */
@@ -177,7 +177,7 @@ export interface AboutDef {
   /** Optional paragraph about this sample (falls back to `what`). */
   sample?: L;
   /** `live` fields are measured in the browser: triangles drawn, first frame time. */
-  performance?: { label: L; value?: ValueDef; /** "about" in front of the value */ approx?: boolean; live?: 'triangles' | 'firstRender' | 'heap' | 'geometry'; /** Figure written at build time into build-stats.json (scripts/build-stats.mjs), so it cannot drift from the build. */ stat?: 'model' | 'jsGzip' | 'firstVisit' }[];
+  performance?: { label: L; value?: ValueDef; /** "about" in front of the value */ approx?: boolean; /** A developer's figure: it goes into the one "For developers" line under the table. */ dev?: boolean; live?: 'triangles' | 'firstRender' | 'heap' | 'geometry'; /** Figure written at build time into build-stats.json (scripts/build-stats.mjs), so it cannot drift from the build. */ stat?: 'model' | 'jsGzip' | 'firstVisit' }[];
   /** How the `value` numbers were measured (machine, network, runs); shown under the table. */
   performanceNote?: L;
   stack?: string[];
@@ -282,12 +282,14 @@ export interface DimensionDef {
   source: string;
   sourceLabel: L;
   /** The sentence or table row of the source the figure is copied from. */
-  quote: string;
+  /** A string is quoted as written; our own words (a nominal size of this model) are given per language. */
+  quote: string | L;
 }
 
 export interface DimensionsDef {
   /** Note shown while the lines are on: the model is not built to scale, the values are the real machine's. */
   caption: L;
+  short?: L;
   items: DimensionDef[];
 }
 
@@ -333,7 +335,13 @@ export interface EnvironmentDef {
   /** Named camera poses of this environment (the hangar authors `hangarWide`: the wide shot). */
   poses?: Record<string, View>;
   /** Hangar: where the transport stand cradles the engine (world x on the engine axis, and the casing's outer radius there). Default: two mounts from the model's box. */
-  stand?: { mounts: { x: number; radius: number }[] };
+  stand?: {
+    mounts: { x: number; radius: number }[];
+    /** Hangar, engine without its cowls: where the pylon's mounts meet the engine. */
+    hangers?: { x: number; radius: number }[];
+    /** Hangar, exploded: the saddles of the floor stand (the part each one carries, where it touches the assembled part, its width). */
+    posts?: { part: string; x: number; radius: number; width: number }[];
+  };
   /** Hangar and factory: real metres per model unit, so the 1.8 m scale figure is the right size (default: the casing is 3 m across; the factory expects metres). */
   metresPerUnit?: number;
   /** Factory: where the room's pipework meets the product (read from the model: flange faces, bolt circles, terminal boxes). */
@@ -369,8 +377,7 @@ export interface Product {
   brand?: { name: string };
   title: L;
   tagline: L;
-  /** `round`: names of the shell meshes to smooth when the full model has loaded (each triangle split in four, twice, along the curve the normals describe; src/roundShell.ts). */
-  model: { src?: string; procedural?: string; round?: string[] };
+  model: { src?: string; procedural?: string };
   /**
    * Model attribution. `text` is the free-form line (fallback); with `author` and `license` the viewer
    * header shows "Model by <author> · <licence>" as links and the About modal the full credit.

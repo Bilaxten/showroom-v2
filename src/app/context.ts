@@ -60,6 +60,10 @@ export interface TextApi {
 
 export interface UrlApi {
   writeHash(): void;
+  /** Writes the address now (a copied link, a code or a request carries the state on screen). */
+  flushHash(): void;
+  /** Lets a module add keys to the address when it is written. */
+  decorate(add: (p: URLSearchParams) => void): void;
   applyHash(instant: boolean): Promise<void>;
   /** The view mode the viewer opens in (product.json `start`). */
   startView(): ViewMode;
@@ -89,7 +93,7 @@ export interface ModesApi {
   showHint(): void;
   startExplore(): void;
   /** Guided tour: no index = a paused tour resumes, else the story chapter (when there is one) and then the parts; an index = that part. */
-  startTour(from?: number, instant?: boolean): void;
+  startTour(from?: number, instant?: boolean, handoff?: boolean): void;
   /** End the guided tour (story chapter or parts) and put the model back together. */
   endTour(): void;
   /** The tour bar's arrows: inside the story chapter they step its beats, then lead on to the parts, and back. */
@@ -121,6 +125,7 @@ export interface RegimesApi {
   readonly has: boolean;
   /** Id of the active regime (product.json `regimes`). */
   readonly current: string | null;
+  readonly changed: boolean;
   /** Switch regime: the fan, the airflow and the hot-section tint ease to the new factors (`instant`: no easing). */
   set(id: string, instant?: boolean): void;
   /** Back to the regime the product opens in. */
@@ -147,14 +152,16 @@ export interface DimensionsApi {
   toggle(): void;
   /** The configuration changed: the lines take the end points and values of the picked choices. */
   refresh(): void;
+  /** Fetches the code that draws the lines, ahead of the first press. */
+  load?(): void;
 }
 
 /** Story mode: a narrated walk through the machine (product.json `story`). */
 export interface StoryApi {
   readonly has: boolean;
   readonly active: boolean;
-  /** Kept for the framing: the caption lives in the tour bar now, which the framing already measures (always 0). */
-  insetBottom(): number;
+  /** The player's code is still loading after a start request. */
+  readonly starting: boolean;
   /** Beat shown now (0-based) and how many there are. */
   readonly index: number;
   readonly length: number;

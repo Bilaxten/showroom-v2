@@ -3,6 +3,7 @@
 // (1440x900) and the embed (900x600, the embed's own framing). Each is encoded as webp, tuned to stay in 30-60 kB.
 // Run `npm run build` first, then `npm run posters` (the dev loader shows them as soon as the built site is served).
 //   node scripts/make-posters.mjs [product-id]   default turbofan (files desktop.webp ...); another product writes <id>-desktop.webp ... (the build's speed manifest picks them up).
+import './deadline.mjs';
 import { chromium } from 'playwright';
 import sharp from 'sharp';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -38,7 +39,7 @@ try {
       stage.autoRotate = false; rig.playing = false;
       void stage.resetView(true); // the home pose: where the intro starts (it then turns slowly)
     });
-    await page.addStyleTag({ content: 'body > *:not(#stage) { visibility: hidden !important; } #loader { display: none !important; }' });
+    await page.addStyleTag({ content: 'body > *:not(#stage), body > *:not(#stage) * { visibility: hidden !important; } #loader { display: none !important; }' });
     await page.waitForTimeout(900);
     const png = await page.screenshot({ type: 'png' });
     // the largest quality that keeps the file under the budget; a plain gradient background bands first, so aim at the upper end

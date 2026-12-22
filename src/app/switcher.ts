@@ -130,10 +130,10 @@ export function installSwitcher(app: App, list: ProductListItem[]) {
     const to = e.key === 'ArrowDown' ? keys[(at + 1) % keys.length] : e.key === 'ArrowUp' ? keys[(at + keys.length - 1) % keys.length] : e.key === 'Home' ? keys[0] : e.key === 'End' ? keys[keys.length - 1] : null;
     if (to) { e.preventDefault(); to.focus(); }
   });
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pop.isOpen && !e.defaultPrevented) pop.close(true); });
 
   // ---- intro: "2 sample products" and a chip each ------------------------------------------------------------------------------
-  const intro = document.createElement('div');
+  // the row is in index.html (it holds its height from the first frame); an embed or an older page without it gets one here
+  const intro = document.getElementById('intro-products') ?? document.createElement('div');
   intro.className = 'intro-products'; intro.setAttribute('role', 'group');
   const introLabel = document.createElement('span');
   introLabel.className = 'intro-products-label';
@@ -144,7 +144,7 @@ export function installSwitcher(app: App, list: ProductListItem[]) {
   const introBtns = list.map((item) => mkChip(item, chips));
   const hdrBtns = list.map((item) => mkChip(item, hdrChips));
   intro.append(introLabel, chips);
-  document.querySelector('.intro-sample')?.after(intro);
+  if (!intro.isConnected) document.querySelector('.intro-line')?.after(intro);
 
   const paint = () => {
     const lang = app.lang;

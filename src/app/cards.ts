@@ -11,7 +11,7 @@ export interface CardsApi {
   step(dir: 1 | -1): void;
   /** Copies the address of the current view (the URL hash state) and shows the "Copied" toast. */
   copyLink(): Promise<void>;
-  /** The address of the view on screen: the hash is written 150 ms after a change, so this waits for it. */
+  /** The address of the view on screen (the hash is written out first). */
   viewLink(): Promise<string>;
   /** Small confirmation near the top of the screen. */
   toast(message: string): void;
@@ -43,7 +43,7 @@ export function installCards(app: App): CardsApi {
   app.dock = installDock(app) as DockApi;
 
   const step = (dir: 1 | -1) => {
-    if (tour.state === 'active') { if (dir > 0) tour.next(); else tour.prev(); return; }
+    if (tour.state === 'active') { if (dir > 0) app.modes.guidedNext(); else tour.prev(); return; }
     const ids = hotspots.ids();
     const at = ids.indexOf(hotspots.openId ?? '');
     if (at < 0 || ids.length < 2) return;
@@ -71,11 +71,18 @@ export function installCards(app: App): CardsApi {
     ta.remove();
     return ok;
   };
+  let cam: Promise<typeof import('./cam')> | undefined;
+  const loadCam = () => (cam ??= import('./cam'));
+  app.bus.on('mode', (m) => { if (m === 'free') void loadCam(); }); // ready before the first Copy (a clipboard write must follow the press closely)
   const viewLink = async () => {
-    app.url.writeHash();
-    // the hash is written 150 ms after a change: wait for it so the link carries the state on screen
-    await new Promise((r) => setTimeout(r, 190));
-    return location.href;
+    app.url.flushHash(); // the link carries the state on screen, not the one 150 ms ago
+    // the camera goes into this copy of the address only; a tour step sets its own
+    if (modeOf() !== 'free') return location.href;
+    const { camOf } = await loadCam();
+    const u = new URL(location.href), h = new URLSearchParams(u.hash.slice(1));
+    h.set('cam', camOf(app));
+    u.hash = h.toString().replace(/%2C/g, ',');
+    return u.href;
   };
   const copyLink = async () => {
     const url = await viewLink();
@@ -105,6 +112,19 @@ export function installCards(app: App): CardsApi {
   };
   mount($('hs-panel'));
   mount($('info-detail'));
+
+  // a phone card cut short says so: the peek clamps the text to a few lines, and the rest is one tap away (the sheet's full height)
+  {
+    const body = $('info-body'), more = document.createElement('button');
+    more.type = 'button'; more.className = 'card-more'; more.hidden = true;
+    body.after(more);
+    // the link takes one of the text's lines, so the buttons under it stay where they were
+    const check = () => { more.textContent = tn('sheetExpand', app.lang); body.classList.remove('cut'); const cut = !!body.clientHeight && body.scrollHeight > body.clientHeight + 2; more.hidden = !cut; body.classList.toggle('cut', cut); };
+    more.addEventListener('click', () => app.sheet.setOpen(true, 'full'));
+    new ResizeObserver(check).observe(body);
+    new MutationObserver(check).observe(body, { childList: true, characterData: true, subtree: true });
+    app.bus.on('lang', check);
+  }
 
   const specsOf = (id: string): SpecDef[] => (product.specs ?? []).filter((s) => !s.hotspot || s.hotspot === id);
 
@@ -178,8 +198,8 @@ export function installCards(app: App): CardsApi {
       copy.addEventListener('click', () => { void copyLink(); });
     } else {
       // Share: an icon button that opens the same popover as the header (link, PNG, QR code)
-      copy.className = 'btn sm card-share icon-only';
-      copy.dataset.popoverFor = 'share';
+      copy.className = 'btn sm card-viewlink icon-only';
+      copy.dataset.popoverFor = 'viewlink';
       copy.setAttribute('aria-haspopup', 'dialog');
       copy.setAttribute('aria-label', tx('shareLabel', lang));
       copy.title = tx('shareLabel', lang);
@@ -273,7 +293,7 @@ export function installCards(app: App): CardsApi {
     if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     if (!hotspots.openId || modeOf() !== 'free' || app.about.isOpen) return;
-    if ((e.target as HTMLElement).closest('input, textarea, select, [role="tab"]')) return;
+    if ((e.target as HTMLElement).closest('input, textarea, select, [role="tab"], #stage')) return;
     e.preventDefault();
     step(e.key === 'ArrowRight' ? 1 : -1);
   });

@@ -1,13 +1,13 @@
 import { Group } from 'three';
 import { tuneMaterials } from './materials';
 import { buildPlaceholder } from './placeholder';
-import { roundShell } from './roundShell';
+import { expandRings } from './rings';
 import type { Product } from './types';
 
 export type Progress = (fraction: number) => void;
 
 /** Handles the inline script in index.html starts before any module code runs (see there). */
-export interface Early { base: string; id?: string; product?: Promise<Product>; glb?: Promise<ArrayBuffer | null>; lite?: Promise<ArrayBuffer> | null; loaded: number; total: number }
+export interface Early { base: string; id?: string; product?: Promise<Product>; glb?: Promise<ArrayBuffer | null>; lite?: Promise<ArrayBuffer> | null; /** weak GPU or not, and the model file of the light tier (index.html) */ tier?: Promise<string>; light?: string; loaded: number; total: number }
 
 type GLTF = import('three/examples/jsm/loaders/GLTFLoader.js').GLTF;
 
@@ -48,15 +48,16 @@ function glbExtensions(buf: ArrayBuffer): string {
   return new TextDecoder().decode(new Uint8Array(buf, 20, Math.min(view.getUint32(12, true), buf.byteLength - 20)));
 }
 
-/** What loadModel hands back: the scene to build the viewer on, and (when that is the lite proxy) the promise of the full one. */
-export interface Loaded { root: Group; lite: boolean; full?: Promise<Group | null> }
+/** What loadModel hands back: the scene to build the viewer on, and (when that is the lite proxy) what reads the full one: called once the first frame is on screen, so reading it never holds that frame back. */
+export interface Loaded { root: Group; lite: boolean; full?: () => Promise<Group | null>; /** The light tier's model, for a device that turns out too slow (src/app/lod.ts). */ light?: () => Promise<Group | null> }
 
 /**
  * Returns the model scene. A GLB is parsed by a lazily imported GLTFLoader with the Meshopt decoder; Draco and KTX2 (and their wasm)
  * are imported only when the file's JSON asks for them. `early` carries the downloads the page already started while the scripts were
- * still arriving: the full model, and the lite proxy (same node names, a tenth of the triangles) when the build made one. Whichever is
- * there first is what the viewer is built on: the proxy only when the full model is not in yet (so a warm visit never shows it); the full
- * model then arrives as `full`, to be swapped in by src/app/lod.ts. A missing or broken proxy is simply skipped.
+ * still arriving: the full model, and the lite proxy (same node names, a tenth of the triangles) when the build made one. The
+ * proxy is shown first on every visit that has one, also when the full model is cached: a fast link delivers both together, and reading the full
+ * one and compiling its surfaces is what takes seconds. The full
+ * model then comes with `full`, to be swapped in by src/app/lod.ts. A missing or broken proxy is simply skipped.
  */
 export async function loadModel(product: Product, base: string, renderer: import('three').WebGLRenderer, onProgress: Progress, early?: Early): Promise<Loaded> {
   const { src, procedural } = product.model;
@@ -79,12 +80,15 @@ export async function loadModel(product: Product, base: string, renderer: import
     performance.mark('sc:glb-buffer');
     return buffer;
   })();
-  let fullIn = false; // the full model's bytes are here (a failed download does not count: the proxy then stays)
-  fullBuf.then(() => { fullIn = true; }, () => undefined);
   const liteBuf = own && early!.lite ? early!.lite.catch(() => null) : null;
 
-  /** Parses one GLB into a scene (shared by the proxy and the full model); only the full model gets its shell rounded (`model.round`). */
-  const parse = async (buffer: ArrayBuffer, round = false): Promise<Group> => {
+  // surfaces, extra geometry and cut faces of the full model: fetched beside it, a failure leaves the plain model. The light tier has its own, for every model it shows
+  const tier = (own && early!.tier) || Promise.resolve('full');
+  const lightLook = () => import('./look/light').then((m) => m.applyLight).catch(() => null);
+  const look = tier.then((t) => (t === 'light' ? lightLook() : import('./look/index').then((m) => m.applyLook).catch(() => null)));
+
+  /** Parses one GLB into a scene (shared by the proxy and the full model); only the full model gets its surfaces and cut faces (src/look). */
+  const parse = async (buffer: ArrayBuffer, isFull = false, own = look, pause?: () => Promise<void>): Promise<Group> => {
     const [{ GLTFLoader }, { MeshoptDecoder }] = await libsReady;
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const json = glbExtensions(buffer);
@@ -103,24 +107,17 @@ export async function loadModel(product: Product, base: string, renderer: import
     }
     const gltf = await new Promise<GLTF>((resolve, reject) => loader.parse(buffer, dir, resolve, reject));
     disposables.forEach((d) => d.dispose());
-    if (round && product.model.round?.length) {
-      performance.mark('sc:round-start');
-      roundShell(gltf.scene, product.model.round, window.matchMedia('(pointer: coarse)').matches ? 1 : 2); // one level on a phone: a quarter of the triangles
-      performance.mark('sc:round-end');
-    }
-    tuneMaterials(gltf.scene);
+    await expandRings(gltf.scene, pause);
+    const styled = (isFull || (await tier) === 'light') && await (await own)?.(gltf.scene as Group, renderer);
+    if (!styled) tuneMaterials(gltf.scene);
     return gltf.scene as Group;
   };
 
-  // the proxy is used only when it is in first: a full model that is already there (a warm visit) is shown as it is
-  let lite: ArrayBuffer | null = null;
-  if (liteBuf) {
-    await Promise.race([liteBuf, fullBuf.catch(() => new Promise<never>(() => undefined))]); // a failed full download never wins
-    // a cached full model is only some milliseconds behind the small file: give it that long, so a second visit starts on the real model
-    if (!fullIn) await Promise.race([fullBuf.catch(() => new Promise<never>(() => undefined)), new Promise((r) => setTimeout(r, 40))]);
-    await Promise.resolve();
-    if (!fullIn) lite = await liteBuf;
-  }
+  const light = own && early!.light ? () => fetchBuffer(early!.light!, () => undefined).then((b) => parse(b, true, lightLook())).catch(() => null) : undefined;
+
+  // the proxy comes first on every visit that has one, also when the full model is already here: reading the full model and compiling its surfaces
+  // is what a first frame waits for, not its download. Only a proxy that is still missing 400 ms after the full model is given up
+  const lite = liteBuf && await Promise.race([liteBuf, fullBuf.then(() => new Promise<null>((r) => setTimeout(r, 400, null)), () => liteBuf)]);
   if (lite) {
     window.clearInterval(poll);
     performance.mark('sc:lite-buffer');
@@ -128,13 +125,13 @@ export async function loadModel(product: Product, base: string, renderer: import
     const root = await parse(lite);
     performance.mark('sc:parse-end');
     onProgress(1);
-    const full = fullBuf.then((b) => parse(b, true)).catch((err) => { console.error(err); return null; });
-    return { root, lite: true, full };
+    const full = () => fullBuf.then((b) => parse(b, true, look, () => new Promise((r) => setTimeout(r)))).catch((err) => { console.error(err); return null; });
+    return { root, lite: true, full, light };
   }
   const buffer = await fullBuf.finally(() => window.clearInterval(poll));
   performance.mark('sc:parse-start');
   const root = await parse(buffer, true);
   performance.mark('sc:parse-end');
   onProgress(1);
-  return { root, lite: false };
+  return { root, lite: false, light };
 }

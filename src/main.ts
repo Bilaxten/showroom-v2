@@ -1,6 +1,7 @@
 import './style.css';
 import './ui2.css';
 import './ui3.css';
+import './ui4.css';
 import { Sphere } from 'three';
 import { applyI18n, langFrom, tu } from './i18n';
 import { Bus } from './app/bus';
@@ -37,7 +38,7 @@ import { installText } from './app/text';
 import { installUrl } from './app/url';
 import { Hotspots } from './hotspots';
 import { loadModel, warmLoader } from './loader';
-import { createLod, swapToFull } from './app/lod';
+import { createLod, lighten, swapToFull } from './app/lod';
 import { Rig } from './rig';
 import { Sheet } from './sheet';
 import { Stage } from './stage';
@@ -96,11 +97,13 @@ async function boot() {
   }
   const root = loaded.root;
   performance.mark(loaded.lite ? 'sc:model-lite' : 'sc:model');
-  const lod = createLod(loaded.lite);
+  const lod = createLod(loaded.lite), light = loaded.light;
+  if (document.documentElement.dataset.gpu === 'light') stage.lightShadow();
   const config = applyConfiguration(root, product, readHash().get('cfg')); // before the rig: it reads the nodes
   stage.scene.add(root);
   const rig = new Rig(root, product);
   rig.cameraAt = () => stage.goalPosition();
+  stage.renderer.setTransparentSort(Rig.solidFirst as never);
   stage.addGroundShadow();
   performance.mark('sc:compile-start');
   await stage.environmentReady();
@@ -110,7 +113,7 @@ async function boot() {
   {
     // the closest the camera may come adapts to the smallest part of this product
     const smallest = Math.min(...product.parts.filter((p) => rig.parts.has(p.id)).map((p) => rig.partSphere(p.id).radius));
-    if (Number.isFinite(smallest)) stage.setMinDistance(Math.min(stage.controls.minDistance, Math.max(0.4, smallest * 1.8)));
+    if (Number.isFinite(smallest)) stage.setMinDistance(Math.min(stage.controls.minDistance, Math.max(0.28, smallest * 1.8)));
   }
   performance.mark('sc:rig');
   const hotspots = new Hotspots(stage, rig, product);
@@ -145,6 +148,7 @@ async function boot() {
     about: new Modal($('about')),
     el, bus: new Bus(), viewModes, config,
   } as App;
+  if (light) lod.lighten = () => { void lighten(app, light); };
   app.framing = installFraming(app);
   app.parts = installParts(app);
   app.text = installText(app);
@@ -177,9 +181,10 @@ async function boot() {
 
   // ---- go -----------------------------------------------------------------------------------
   const deep = readHash();
-  const startFree = !!embed || ['hotspot', 'explode', 'tour', 'view', 'airflow', 'section', 'dims'].some((k) => deep.has(k));
+  const startFree = !!embed || ['hotspot', 'explode', 'tour', 'view', 'airflow', 'section', 'dims', 'regime', 'cam'].some((k) => deep.has(k));
   el.body.dataset.mode = startFree ? 'free' : 'intro';
   hotspots.visible = startFree;
+  el.header.inert = !startFree;
   stage.autoRotate = !startFree;
   app.text.setText();
   app.framing.updateInsets();
@@ -201,15 +206,20 @@ async function boot() {
   window.setTimeout(() => { $('loader').hidden = true; }, 900);
   // the poster has cross-faded to the live model: warm the hangar up in the background (idle slots, small steps), so choosing it later is instant
   window.setTimeout(() => { app.lod.whenFull(() => { window.setTimeout(() => { void app.environment.preload(); }, 1200); }); }, 1000); // after the lite -> full swap: the room's build and compile never share frames with it
-  window.setTimeout(() => app.lod.whenFull(() => window.setTimeout(() => app.airflow.warm(), 800)), 1500); // the same rule as the room: never inside the lite -> full swap
+  window.setTimeout(() => app.lod.whenFull(() => window.setTimeout(() => { app.airflow.warm(); app.dimensions.load?.(); }, 800)), 1500); // the same rule as the room: never inside the lite -> full swap
 
   // after the first frame, in the background: the see-through shader variants the selection isolation needs
   window.setTimeout(() => rig.warmIsolation(stage.renderer, stage.scene, stage.camera), 900);
   installDebug(app);
   // the full model decodes in the background; its swap for the lite proxy needs the finished viewer (nothing is shown about it)
-  if (loaded.full) void swapToFull(app, loaded.full);
+  if (loaded.full) void swapToFull(app, loaded.full());
   // an embed that asked for the story starts it once the first frame is on screen
   if (embed?.story && app.story.has) app.story.start();
 }
 
-boot().catch((err) => { console.error(err); showError(String(err?.message ?? err)); });
+boot().catch((err) => {
+  // the browser's own words ("Failed to fetch") help nobody: a short line in the page's language and a way to try again
+  console.error(err);
+  const lang: Lang = document.documentElement.lang === 'tr' ? 'tr' : 'en';
+  showError(tu('loadError', lang), { title: tu('failTitle', lang), hint: tu('loadHint', lang), reload: tu('reload', lang) });
+});

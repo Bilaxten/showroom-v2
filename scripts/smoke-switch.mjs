@@ -6,6 +6,7 @@
 //  - RELOAD fallback (a low-memory device builds no peer): the poster fades in at once (<= 500 ms) and the new page takes its model
 //    from the cache (no network request) and draws it (<= 2.5 s here, generous for a loaded machine);
 //  - no console errors anywhere; Data Saver and an embed fetch nothing in the background; old ?product= URLs still open the product.
+import './deadline.mjs';
 import { chromium } from 'playwright';
 import { serveDist } from './serve.mjs';
 
@@ -69,6 +70,7 @@ try {
     const fr = page.frameLocator('iframe[name="sc-peer"]');
     check('the pump set shows, in the viewer, in English', (await fr.locator('body').getAttribute('data-mode')) === 'free' && /pump/i.test((await fr.locator('#title').textContent()) ?? '') && (await page.evaluate(() => document.querySelector('iframe[name="sc-peer"]').contentWindow.__showcase.lang)) === 'en');
     check('the old copy is paused behind it', await page.evaluate(() => document.documentElement.dataset.peerIdle === '1'));
+    check('the top page carries the pump set title and its page is inert, and the visible copy is not hidden from assistive technology', await page.evaluate(() => /pump/i.test(document.title) && document.querySelector('iframe[name="sc-peer"]').getAttribute('aria-hidden') === 'false' && document.getElementById('controls').hasAttribute('inert')), await page.title());
     check('the pump set is live (frames drawn, parts present)', await page.evaluate(() => { const s = document.querySelector('iframe[name="sc-peer"]').contentWindow.__showcase; return s.triangles > 0 && s.rig.parts.size === 15; }));
     await fr.locator('#explode').fill('60');
     await page.waitForTimeout(500);
@@ -81,6 +83,7 @@ try {
     const b = await page.evaluate(() => ({ lat: window.__fadeBackAt + 180 - Number(sessionStorage.getItem('t.clk')), idle: document.documentElement.dataset.peerIdle, url: location.search }));
     check('soft switch back to the turbofan: live model in <= 500 ms', b.lat > 0 && b.lat <= 500, `${b.lat} ms`);
     check('the turbofan is running again, the address is the default one', b.idle === '0' && !b.url.includes('product='), JSON.stringify(b));
+    check('back on the turbofan: its title is on top, the page is live again and the hidden copy is hidden again', await page.evaluate(() => /turbofan/i.test(document.title) && !document.getElementById('controls').hasAttribute('inert') && document.querySelector('iframe[name="sc-peer"]').getAttribute('aria-hidden') === 'true'), await page.evaluate(() => JSON.stringify({ title: document.title, inert: document.getElementById('controls').hasAttribute('inert'), aria: document.querySelector('iframe[name="sc-peer"]').getAttribute('aria-hidden') })));
     check('no console errors across the soft switches', errors.length === 0, errors.join(' | ').slice(0, 300));
     await ctx.close();
   }

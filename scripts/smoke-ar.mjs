@@ -83,7 +83,7 @@ export async function smokeAr({ newContext, url, check, watch, ready }) {
       await page.locator('#btn-ar').tap();
       await page.waitForTimeout(450);
       let l = await links(page);
-      check('ar iPhone: the tap opens a two-option choice (real size / tabletop) and aria-expanded follows', (await popOpen(page)) && l.length === 2 && (await btn(page)).expanded === 'true' && l[0].text === 'Real length · 4.5 m' && l[1].text === 'Tabletop · 50 cm', JSON.stringify(l.map((x) => x.text)));
+      check('ar iPhone: the tap opens a two-option choice (real size / tabletop) and aria-expanded follows', (await popOpen(page)) && l.length === 2 && (await btn(page)).expanded === 'true' && l[0].text === 'Real scale · 8.3 m' && l[1].text === 'Tabletop · 50 cm', JSON.stringify(l.map((x) => x.text)));
       check('ar iPhone: each option is its own <a rel="ar"> with an <img> child, linking the USDZ (no allowsContentScaling=0, so pinch stays on)',
         l.length === 2 && l.every((x) => x.rel === 'ar' && x.img && x.vis) && l[0].href === rel('products/turbofan/ar/engine.usdz') && l[1].href === rel('products/turbofan/ar/engine-50cm.usdz') && l.every((x) => !/allowsContentScaling/i.test(x.href)), JSON.stringify(l.map((x) => [x.href, x.rel, x.img])));
       check('ar iPhone: the options are 44+ px high and inside the screen', l.every((x) => x.box.height >= 44 && x.box.left >= 0 && x.box.right <= 390 && x.box.bottom <= 844), JSON.stringify(l.map((x) => x.box)));
@@ -106,13 +106,13 @@ export async function smokeAr({ newContext, url, check, watch, ready }) {
       await page.waitForTimeout(450);
       check('ar iPhone: one popover at a time (opening Help from More closes the AR choice)', !(await popOpen(page)) && (await page.evaluate(() => document.getElementById('help').classList.contains('open'))));
       await page.keyboard.press('Escape');
-      await page.evaluate(() => document.querySelector('#controls .lang button[data-lang="tr"]').click());
-      await page.waitForTimeout(700);
+      await page.evaluate(() => document.querySelector('.lang:not(.intro-lang) button[data-lang="tr"]').click());
+      await page.waitForFunction(() => document.documentElement.lang === 'tr' && !document.body.classList.contains('lang-swap'), null, { timeout: 6000 });
       const tr = await btn(page);
       await page.locator('#btn-ar').tap();
       await page.waitForTimeout(450);
       l = await links(page);
-      check('ar iPhone: Turkish labels follow the language switch', tr.label === "AR'da gör" && l[0].text === 'Gerçek uzunluk · 4,5 m' && l[1].text === 'Masa üstü · 50 cm', JSON.stringify({ tr, t: l.map((x) => x.text) }));
+      check('ar iPhone: Turkish labels follow the language switch', tr.label === "AR'da gör" && l[0].text === 'Gerçek ölçek · 8,3 m' && l[1].text === 'Masa üstü · 50 cm', JSON.stringify({ tr, t: l.map((x) => x.text) }));
       // keyboard: Enter on the button opens the choice and focus moves to the first option
       await page.keyboard.press('Escape');
       await page.waitForTimeout(450);
@@ -145,7 +145,7 @@ export async function smokeAr({ newContext, url, check, watch, ready }) {
       await page.locator('#btn-ar').tap();
       await page.waitForTimeout(450);
       const l = await links(page);
-      check('ar Android: the choice has the two sizes as buttons, with no href, no intent link anywhere', l.length === 2 && l[0].text === 'Real length · 4.5 m' && l[1].text === 'Tabletop · 50 cm' && l.every((x) => x.href === null && !x.rel), JSON.stringify(l.map((x) => [x.text, x.href])));
+      check('ar Android: the choice has the two sizes as buttons, with no href, no intent link anywhere', l.length === 2 && l[0].text === 'Real scale · 8.3 m' && l[1].text === 'Tabletop · 50 cm' && l.every((x) => x.href === null && !x.rel), JSON.stringify(l.map((x) => [x.text, x.href])));
       check('ar Android: the page holds no intent:// or scene-viewer address', !(await page.evaluate(() => /intent:\/\/|scene-viewer/i.test(document.documentElement.outerHTML))));
       await page.locator('#ar-pop .ar-opt').nth(1).tap();
       await page.waitForTimeout(900);
@@ -153,10 +153,10 @@ export async function smokeAr({ newContext, url, check, watch, ready }) {
       check('ar Android: a size starts requestSession("immersive-ar", hit-test required, dom-overlay + light-estimation optional, with an overlay root)',
         got.asked.length === 1 && got.asked[0].m === 'immersive-ar' && got.asked[0].req.join() === 'hit-test' && got.asked[0].opt.join() === 'dom-overlay,light-estimation' && got.asked[0].overlay, JSON.stringify(got.asked));
       check('ar Android: a refused session shows the short message in the toast, removes the overlay, and the button stays', got.on && got.toast === 'AR needs camera permission' && !got.overlay && (await btn(page)).shown, JSON.stringify(got));
-      await page.evaluate(() => document.querySelector('#controls .lang button[data-lang="tr"]').click());
+      await page.evaluate(() => document.querySelector('.lang:not(.intro-lang) button[data-lang="tr"]').click());
       await page.waitForTimeout(700);
       const t = await links(page);
-      check('ar Android: the size labels follow the language', t[0].text === 'Gerçek uzunluk · 4,5 m' && t[1].text === 'Masa üstü · 50 cm', JSON.stringify(t.map((x) => x.text)));
+      check('ar Android: the size labels follow the language', t[0].text === 'Gerçek ölçek · 8,3 m' && t[1].text === 'Masa üstü · 50 cm', JSON.stringify(t.map((x) => x.text)));
     } finally { await ctx.close(); }
   }
   for (const [name, mode] of [['not supported', 'no'], ['throws', 'throw']]) {
@@ -198,8 +198,8 @@ export async function smokeAr({ newContext, url, check, watch, ready }) {
   {
     const { ctx, page } = await open({ viewport: { width: 1440, height: 900 } });
     try {
-      await page.locator('#btn-share').click();
-      await page.locator('#share-embed').click();
+      await page.locator('#btn-viewlink').click();
+      await page.locator('#vl-embed').click();
       await page.waitForSelector('#embed-config.open .ecfg-toollist input[value=ar]', { timeout: 4000 });
       const box = page.locator('#embed-config .ecfg-toollist input[value=ar]');
       const off = !(await box.isChecked());
@@ -218,7 +218,7 @@ export async function smokeAr({ newContext, url, check, watch, ready }) {
       await page.locator('#btn-about').click();
       await page.waitForTimeout(500);
       const txt = await page.locator('#about-body').innerText();
-      check('ar About: the credits section lists AR (real size or 50 cm, generic model)', /AR\s*[\r\n\t ]+.*4\.483 m.*50 cm/s.test(txt), txt.slice(txt.indexOf('AR'), txt.indexOf('AR') + 120));
+      check('ar About: the credits section lists AR (real size or 50 cm, generic model)', /AR\s*[\r\n\t ]+.*8\.28 m.*50 cm/s.test(txt), txt.slice(txt.indexOf('AR'), txt.indexOf('AR') + 120));
     } finally { await ctx.close(); }
   }
 }

@@ -64,12 +64,6 @@ export function validateProduct(p, { dir } = {}) {
   text('title', p.title);
   text('tagline', p.tagline);
   if (!p.model || (!p.model.src && !p.model.procedural)) err('model', 'needs src or procedural');
-  if (p.model?.round !== undefined) {
-    const glb = dir && p.model.src && existsSync(join(dir, p.model.src)) ? glbJson(join(dir, p.model.src)) : null;
-    const nodeNames = new Set((glb?.nodes ?? []).map((n) => n.name));
-    if (!Array.isArray(p.model.round) || !p.model.round.every((s) => typeof s === 'string' && s.trim())) err('model.round', 'must be an array of non-empty node names');
-    else p.model.round.forEach((s, i) => { if (glb && !nodeNames.has(s)) err(`model.round[${i}]`, `node "${s}" not in the GLB`); });
-  }
 
   const parts = ids('parts', p.parts);
   const hotspots = ids('hotspots', p.hotspots);
@@ -210,7 +204,7 @@ export function validateProduct(p, { dir } = {}) {
       else if (d.basis !== undefined && d.basis !== 'real' && d.basis !== 'model') err(`${at}.basis`, 'must be real or model');
       else if (d.basis !== 'model' && !OFFICIAL.test(d.source)) err(`${at}.source`, 'real-machine figures must come from an official document (rolls-royce.com or easa.europa.eu)');
       text(`${at}.sourceLabel`, d.sourceLabel);
-      if (typeof d.quote !== 'string' || d.quote.length < 8) err(`${at}.quote`, 'needs the quoted passage of the source');
+      if ([d.quote?.en ?? d.quote, d.quote?.tr ?? d.quote].some((q) => typeof q !== 'string' || q.length < 8)) err(`${at}.quote`, 'needs the quoted passage of the source');
     });
   }
 

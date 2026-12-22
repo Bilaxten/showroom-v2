@@ -29,17 +29,20 @@ const speedManifest = (): Plugin => ({
     const pub = resolve(__dirname, 'public');
     const hash = (f: string) => createHash('sha1').update(readFileSync(f)).digest('hex').slice(0, 8);
     const idx = JSON.parse(readFileSync(resolve(pub, 'products/index.json'), 'utf8')) as { default: string; products?: { id: string }[] };
-    const products: Record<string, { m?: string; v?: string; l?: string; lv?: string; j: string; po?: string; pv?: string }> = {};
+    const products: Record<string, { m?: string; v?: string; l?: string; lv?: string; d?: string; dv?: string; j: string; po?: string; pv?: string }> = {};
     for (const id of new Set([idx.default, ...(idx.products ?? []).map((p) => p.id)])) {
       const pj = resolve(pub, 'products', id, 'product.json');
       if (!existsSync(pj)) continue;
       const data = JSON.parse(readFileSync(pj, 'utf8')) as { model?: { src?: string } };
-      const e: { m?: string; v?: string; l?: string; lv?: string; j: string; po?: string; pv?: string } = { j: hash(pj) };
+      const e: { m?: string; v?: string; l?: string; lv?: string; d?: string; dv?: string; j: string; po?: string; pv?: string } = { j: hash(pj) };
       const src = data.model?.src;
       if (src && existsSync(resolve(pub, 'products', id, src))) { e.m = src; e.v = hash(resolve(pub, 'products', id, src)); }
       // the lite proxy (scripts/make-lite.mjs): `model-lite.glb` next to the model, same nodes at about a tenth of the triangles
       const lite = src?.replace(/\.glb$/i, '-lite.glb');
       if (lite && lite !== src && existsSync(resolve(pub, 'products', id, lite))) { e.l = lite; e.lv = hash(resolve(pub, 'products', id, lite)); }
+      // the middle model of the light tier, where the light one is too coarse to stay (scripts/make-lite.mjs)
+      const mid = src?.replace(/\.glb$/i, '-mid.glb');
+      if (mid && mid !== src && existsSync(resolve(pub, 'products', id, mid))) { e.d = mid; e.dv = hash(resolve(pub, 'products', id, mid)); }
       const po = id === idx.default ? '' : `${id}-`; // the default product keeps the original poster names
       const posters = ['desktop', 'portrait', 'phone', 'embed'].map((k) => resolve(pub, 'poster', `${po}${k}.webp`)).filter(existsSync);
       if (existsSync(resolve(pub, 'poster', `${po}desktop.webp`))) {
@@ -56,9 +59,9 @@ const speedManifest = (): Plugin => ({
 });
 
 /**
- * The chunks the boot imports dynamically (the glTF loader and its decoder, the environment module, the HDRI loader) are discovered only
+ * The chunks the boot imports dynamically (the glTF loader and its decoder, the environment module) are discovered only
  * when the main script runs: on a slow link that is one more round trip each. Modulepreload links in index.html fetch them in parallel
- * with the main script, and the HDRI file is preloaded the same way (the stage fetches it with a plain fetch).
+ * with the main script.
  */
 const bootPreload = (): Plugin => {
   let base = './';
@@ -72,9 +75,8 @@ const bootPreload = (): Plugin => {
         if (!ctx.bundle || ctx.path !== '/index.html') return;
         const join = (f: string) => (base.endsWith('/') ? base : `${base}/`) + f;
         const tags = Object.values(ctx.bundle)
-          .filter((c) => c.type === 'chunk' && /^assets\/(GLTFLoader|meshopt_decoder|environment|HDRLoader)[.-]/.test(c.fileName))
+          .filter((c) => c.type === 'chunk' && /^assets\/(GLTFLoader|meshopt_decoder|environment)[.-]/.test(c.fileName))
           .map((c) => ({ tag: 'link' as const, attrs: { rel: 'modulepreload', crossorigin: '', href: join(c.fileName) }, injectTo: 'head' as const }));
-        tags.push({ tag: 'link' as const, attrs: { rel: 'preload', as: 'fetch', crossorigin: '', href: join('env/studio.hdr') } as never, injectTo: 'head' as const });
         return tags;
       },
     },
@@ -88,7 +90,8 @@ export default defineConfig({
   // pages: the viewer (index.html), the sales page (overview/index.html, served at <base>overview/), the scroll story (story/index.html) and its host demo
   // the room's texture painter (src/app/room-paint/worker.ts) is a module worker, loaded from the same origin
   worker: { format: 'es' },
-  build: { target: 'es2022', chunkSizeWarningLimit: 700, rollupOptions: { input: { index: resolve(__dirname, 'index.html'), overview: resolve(__dirname, 'overview/index.html'), story: resolve(__dirname, 'story/index.html'), storyDemo: resolve(__dirname, 'story/embed-demo.html') } } },
+  // target es2022 browsers all have native modulepreload or load the chunks through the import graph: the polyfill (0.4 kB gzip of first-visit JS) is not needed
+  build: { target: 'es2022', modulePreload: { polyfill: false }, chunkSizeWarningLimit: 700, rollupOptions: { input: { index: resolve(__dirname, 'index.html'), overview: resolve(__dirname, 'overview/index.html'), story: resolve(__dirname, 'story/index.html'), storyDemo: resolve(__dirname, 'story/embed-demo.html') } } },
   server: { host: '127.0.0.1' },
   preview: { host: '127.0.0.1' },
 });

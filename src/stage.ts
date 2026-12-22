@@ -1,19 +1,23 @@
 import {
-  ACESFilmicToneMapping, Box3, CanvasTexture, Color, DirectionalLight, EquirectangularReflectionMapping, MathUtils, Matrix4, Mesh, MeshBasicMaterial,
-  VSMShadowMap, PerspectiveCamera, PlaneGeometry, Quaternion, PMREMGenerator, Scene, ShadowMaterial, Sphere, Spherical, SRGBColorSpace, Vector3, WebGLCubeRenderTarget, WebGLRenderer,
+  ACESFilmicToneMapping, Box3, CanvasTexture, Color, DirectionalLight, MathUtils, Matrix4, Mesh, MeshBasicMaterial,
+  VSMShadowMap, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, ShadowMaterial, Sphere, Spherical, SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three';
 import { MOUSE, TOUCH } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { T, ease, reducedMotion, tween, type Tween } from './motion';
+import { lightRoom, relight } from './studioEnv';
+import type { Fence } from './app/hangar-parts/range';
 
-/** Studio lighting. The HDRI is turned so its softbox sits above-left of the fan; the key and rim are plain directional lights. */
+/** Studio lighting: the soft boxes of src/studioEnv.ts, plus a plain directional key (its shadow) and rim. */
 const ENV_INTENSITY = 1.0;
-const ENV_TURN = 2.2;
 const KEY_INTENSITY = 1.05;
 const RIM_COLOR = 0xe6ecf8;
 const RIM_INTENSITY = 0.55;
 const SHADOW_OPACITY = 0.42;
 const KEY_DIR = new Vector3(1.6, 7, 2.4).normalize();
+
+/** The eight corners of a box. */
+export const boxCorners = (b: Box3): Vector3[] => [b.min.x, b.max.x].flatMap((x) => [b.min.y, b.max.y].flatMap((y) => [b.min.z, b.max.z].map((z) => new Vector3(x, y, z))));
 
 const viewProj = new Matrix4();
 /** Screen rectangle (px) of a set of world points: `Vector3.project` for each of them, with the two matrices multiplied once and no call per point. */
@@ -36,6 +40,8 @@ export function screenRect(points: Vector3[], camera: PerspectiveCamera, w: numb
 const MAX_STEP = 0.08;
 /** Px of give around the line a flight keeps the model above: the hold fades in over it, so it never snaps on. */
 const KEEP_SLACK = 12;
+/** The lowest orbit (radians from straight above); the floor limit (floorPolar) is tighter whenever the ground is in reach. */
+const MAX_POLAR = Math.PI * 0.92;
 /** After the user lets go, OrbitControls damping keeps turning the camera this long; it stays theirs meanwhile. */
 const USER_TAIL_MS = 1200;
 /** OrbitControls damping per frame at 60 fps (a fraction of the remaining spin that carries on); the inertia after a drag. */
@@ -91,6 +97,10 @@ const DESKTOP_EXPLODE_FILL = 0.86;
 const PHONE_FILL = 0.88;
 /** Phone landscape: share of the free area the engine's real silhouette (surface points, not its box) fills at home. */
 const LANDSCAPE_FILL = 0.97;
+/** The screens whose home pose is fitted to the free area: phones, short screens, portrait tablets. */
+const SMALL_FIT = '(max-width: 720px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape), (min-width: 721px) and (max-width: 1100px) and (orientation: portrait)';
+/** Share of the free area a turned machine may take before the camera eases out. */
+const EASE_FILL = 0.97;
 /** Phone portrait: share of the free area the silhouette fills at home (the box fit left it at ~23% of the screen height). */
 const PORTRAIT_FILL = 0.9;
 
@@ -101,8 +111,6 @@ const sameInsets = (a: Insets, b: Insets) =>
 const from0 = (m: Move) => m.from as { target: Vector3; off: Vector3 };
 
 export class Stage {
-  /** Site root the studio HDRI is fetched from; a page that is not at the root (the scroll story) sets it. Default: the build base. */
-  static envBase?: string;
   readonly renderer: WebGLRenderer;
   readonly scene = new Scene();
   readonly camera: PerspectiveCamera;
@@ -124,8 +132,10 @@ export class Stage {
   private lift = 0;
   /** True while the camera follows the auto-framed home view (nothing has been moved by hand). */
   homeActive = true;
+  /** Points beside the model (dimension lines) that the home framing holds too. */
+  include: Vector3[] = [];
   /** Parts the camera must keep its distance from, so none ever fills the screen. */
-  obstacles: Ball[] = [];
+  obstacles: Box3[] = [];
   /** The model's box at an explode amount (main.ts, cached per amount): the explode framing plans with it. */
   boxAt?: (t: number) => Box3;
   /** Surface points of the model at explode amount `t` (phone landscape fits the silhouette with them). */
@@ -144,6 +154,10 @@ export class Stage {
    */
   private ex?: { u0: number; p: Pose; a: Pose; b: Pose };
   private exS = 0;
+  /** The last explode step came while the camera was busy (a flight, or the tail of a drag or zoom), so it was not framed: the slider's release makes up for it. */
+  private exMissed = false;
+  /** Until this time (ms) the next explode framing also fits the whole machine at the assembled end (Assemble after a hand-moved camera). */
+  private fitAllUntil = 0;
 
   /** The one camera owner at a time: a move, else the user (dragging or damping out), else the auto-framing. */
   private move?: Move;
@@ -184,13 +198,14 @@ export class Stage {
   readonly rim: DirectionalLight;
   private shadowEvery = 2;
   private shadowTick = 0;
+  /** False while nothing that throws the shadow changes: the shadow map is then left as it is (it costs as much as a third of a frame). */
+  shadowStirs?: () => boolean;
   /** Resolves when the studio environment map is in place (the first frame must not show unlit metal). */
   readonly envReady: Promise<void>;
   /** Kept so that a rebuild fills the same texture: the room floors hold on to it too. */
-  private envTarget: WebGLCubeRenderTarget | null = null;
 
   constructor(container: HTMLElement, product: Product) {
-    const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    const renderer = new WebGLRenderer({ antialias: true, alpha: true, stencil: true, powerPreference: 'high-performance' });
     // DPR cap: 2 on desktop, 1.25 on touch devices and weak machines (4 cores or fewer, little memory):
     // fill-rate is the first thing to break there, and the extra pixels are barely visible on a small screen.
     const weak = isCoarse() || (navigator.hardwareConcurrency || 8) <= 4 || ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4;
@@ -201,22 +216,20 @@ export class Stage {
     container.appendChild(renderer.domElement);
     this.renderer = renderer;
 
-    // Studio: image-based light from a small CC0 studio HDRI (public/env/studio.hdr, fetched in parallel with the model;
-    // precompile() waits for it), one soft key that casts the floor shadow, a faint cool rim from behind. No coloured lights.
+    // Studio: image-based light drawn in code (src/studioEnv.ts), one soft key that casts the floor shadow, a faint cool rim from behind. No coloured lights.
     this.scene.environmentIntensity = ENV_INTENSITY;
-    this.scene.environmentRotation.y = ENV_TURN;
     this.envReady = this.loadEnvironment(renderer);
     // A browser may drop the GPU memory of a tab in the background. three uploads models and images again, but the environment map was
     // drawn on the GPU and comes back empty (black metal), so it is made again.
-    renderer.domElement.addEventListener('webglcontextrestored', () => { void this.loadEnvironment(renderer); });
+    renderer.domElement.addEventListener('webglcontextrestored', () => relight(renderer));
     const key = new DirectionalLight(0xffffff, KEY_INTENSITY);
     key.position.copy(KEY_DIR).multiplyScalar(10);
     key.castShadow = true;
-    key.shadow.mapSize.set(weak ? 1024 : 2048, weak ? 1024 : 2048);
+    key.shadow.mapSize.set(1024, 1024); // only the floor receives it, and a wide soft edge needs no more
     key.shadow.bias = -0.0004;
     key.shadow.normalBias = 0.03;
-    key.shadow.radius = 9;
-    key.shadow.blurSamples = 12;
+    key.shadow.radius = 18;
+    key.shadow.blurSamples = weak ? 12 : 20;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = VSMShadowMap;
     renderer.shadowMap.autoUpdate = false; // refreshed on a schedule (render): the spinning fan does not need 60 shadow passes a second
@@ -243,10 +256,11 @@ export class Stage {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = DAMPING_60; // render() rescales it to the frame time, so the glide after a drag lasts the same on a 29 fps phone as at 60
     this.controls.rotateSpeed = 0.7;
-    this.controls.zoomSpeed = 0.8;
+    this.controls.zoomSpeed = 1;
+    this.controls.zoomToCursor = true; // the wheel and the pinch go to what is under them; clampTarget keeps the pivot on the machine
     this.controls.minDistance = this.baseMinDistance = cam.minDistance ?? 2;
     this.controls.maxDistance = cam.maxDistance ?? 30;
-    this.controls.maxPolarAngle = Math.PI * 0.92;
+    this.controls.maxPolarAngle = MAX_POLAR;
     this.controls.screenSpacePanning = true;
     this.controls.enablePan = true;
     this.controls.panSpeed = 0.9;
@@ -256,16 +270,101 @@ export class Stage {
     this.controls.touches = { ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN };
     this.controls.autoRotateSpeed = 0;
     // One finger orbits, two fingers pinch-zoom and pan. Right/middle mouse pans.
-    this.controls.addEventListener('start', () => { this.dragging = true; this.homeActive = false; this.focused = false; this.autoRotate = false; this.cancelCamera(); this.goalF = 1; this.goalShift.set(0, 0, 0); });
-    this.controls.addEventListener('end', () => { this.dragging = false; if (!this.move) this.userUntil = performance.now() + USER_TAIL_MS; });
+    // a press or wheel tick that moved nothing (a click on the canvas to close a card) is not the visitor's own camera: the flags come back on release
+    let hand: { pos: Vector3; tgt: Vector3; focused: boolean; home: boolean } | undefined;
+    this.controls.addEventListener('start', () => {
+      hand = { pos: this.camera.position.clone(), tgt: this.controls.target.clone(), focused: this.focused, home: this.homeActive };
+      this.dragging = true; this.homeActive = false; this.focused = false; this.autoRotate = false; this.cancelCamera(); this.goalF = 1; this.goalShift.set(0, 0, 0);
+      // two fingers down, wherever they came down: a number marker hands its press on as a pointer only, and the canvas never sees the touch
+      if (((this.controls as unknown as { _pointers?: number[] })._pointers?.length ?? 0) > 1) this.zoomed = true;
+    });
+    this.controls.addEventListener('end', () => {
+      this.dragging = false;
+      const still = !!hand && hand.pos.distanceTo(this.camera.position) + hand.tgt.distanceTo(this.controls.target) < 1e-3;
+      if (hand && still && !this.move) { this.focused = hand.focused; this.homeActive = hand.home; }
+      else { if (!still) this.handMoves++; if (!this.move) this.userUntil = performance.now() + USER_TAIL_MS; }
+      hand = undefined;
+    });
     // OrbitControls are disabled during a move, so they report no input: any press, wheel or touch on the canvas ends
     // the move where it is and hands the camera to the user (a double-click starts its move on the release, after this)
     const takeOver = () => { if (!this.move) return; this.cancelCamera(); this.homeActive = false; this.focused = false; };
     for (const ev of ['pointerdown', 'wheel', 'touchstart'] as const) renderer.domElement.addEventListener(ev, takeOver, { capture: true, passive: true });
+    renderer.domElement.addEventListener('wheel', () => { this.zoomed = true; }, { passive: true });
+    renderer.domElement.addEventListener('touchstart', (e) => { if (e.touches.length > 1) this.zoomed = true; }, { passive: true });
+    renderer.domElement.addEventListener('pointerdown', (e) => { if (e.button === 1) this.zoomed = true; });
 
     this.resize();
     this.controls.update();
     window.addEventListener('resize', () => this.resize());
+  }
+
+  /** How many times the visitor has moved the camera by hand (drag, wheel, keys). */
+  handMoves = 0;
+
+  // ---- small screens: the home pose is as large as the free width allows; a turn to the long side eases out, and back ----
+  /** The home distance and the point it was measured at. */
+  private easeHome?: { dist: number; center: Vector3 };
+  /** The visitor has set a distance by hand (wheel, pinch, +/-): it is theirs until the next home framing. */
+  private zoomed = false;
+  private needCache?: { key: string; need: number };
+  private easing = () => window.matchMedia(SMALL_FIT).matches;
+
+  /** `dist`, or further out when the model seen along `dir` from `center` would leave the frame. */
+  private easedDistance(dist: number, dir: Vector3, center: Vector3): number {
+    if (this.zoomed || !this.easing()) return dist;
+    const t = Math.round((this.currentAmount?.() ?? 0) * 50) / 50, i = this.insetsGoal;
+    const d = dir.clone().normalize();
+    const key = `${d.x.toFixed(2)},${d.y.toFixed(2)},${d.z.toFixed(2)},${t},${i.top},${i.bottom},${i.left},${i.right},${window.innerWidth},${window.innerHeight},${center.x.toFixed(2)},${center.z.toFixed(2)}`;
+    if (this.needCache?.key !== key) {
+      const pts = this.surfaceAt?.(t);
+      this.needCache = { key, need: pts ? this.fitPointsDistance(pts, d, EASE_FILL, center) : 0 };
+    }
+    return Math.max(dist, this.needCache.need);
+  }
+
+  /** While the visitor holds or has turned the camera: ease the distance out for the side on screen, and back to home's. */
+  private easeStep(dt: number) {
+    const h = this.easeHome;
+    if (!h || this.focused || this.zoomed || !this.easing()) return;
+    const tgt = this.controls.target, off = this.camera.position.clone().sub(tgt), d = off.length();
+    const want = this.easedDistance(h.dist, off, h.center);
+    if (Math.abs(want - d) < 1e-3) return;
+    const f = reducedMotion() ? 1 : 1 - Math.exp(-dt * 8);
+    this.camera.position.copy(tgt).addScaledVector(off, (d + (want - d) * f) / d);
+  }
+
+  /** The camera is put somewhere by hand (a shared link, a key press): held like a drag's, until the next framing. */
+  hold(position: Vector3, target: Vector3, distanceSet = true, step = false) {
+    this.cancelCamera();
+    this.homeActive = this.focused = this.autoRotate = false;
+    this.zoomed ||= distanceSet;
+    this.handMoves++;
+    this.userUntil = performance.now() + USER_TAIL_MS;
+    this.heldDist = position.distanceTo(target);
+    this.resizeLimits();
+    if (!step) this.fence?.limit(position, target, this.finalAmount?.() ?? 0);
+    this.setPose(position, target, step);
+  }
+
+  /** The views a room allows (src/app/hangar-parts/range.ts); none in the studio. */
+  fence?: Fence;
+  /** Entering a room: a camera that stands outside its range glides in, and a flight under way is planned again. */
+  setFence(fence: Fence | undefined, instant = false) {
+    this.fence = fence;
+    fence?.place();
+    if (!fence) return;
+    if (this.move) { this.move.to = undefined; this.move.k = 0; }
+    else if (fence.outside(this) > 1e-3) {
+      const t = this.controls.target.clone(), off = this.camera.position.clone().sub(t).divideScalar(this.frameScale());
+      void this.applyView({ position: off.add(t).toArray(), target: t.toArray() }, instant);
+    }
+  }
+
+  /** The visitor's orbit stops at floor level: the lowest the camera may look up from is the ground plane under the model. */
+  private floorPolar() {
+    const floor = this.shadow?.position.y ?? this.box.min.y;
+    const d = this.camera.position.distanceTo(this.controls.target) || 1;
+    return Math.min(MAX_POLAR, Math.acos(MathUtils.clamp((floor + d * 0.02 - this.controls.target.y) / d, -1, 1)));
   }
 
   get autoRotate() { return this.controls.autoRotate; }
@@ -325,28 +424,16 @@ export class Stage {
     this.applyOffset(); // the glide only shifts the image; distances are planned for the goal layout (insetsGoal)
   }
 
-  /** Distance from the sphere's centre at which a sphere of `radius` fills `occ` of the free area. */
-  fitDistance(radius: number, occ = 0.86): number {
-    const w = window.innerWidth, h = window.innerHeight;
-    const { top, right, bottom, left } = this.insetsGoal;
-    const tv = Math.tan(MathUtils.degToRad(this.camera.fov / 2));
-    const fh = Math.max(160, h - top - bottom), fw = Math.max(160, w - left - right);
-    const t = Math.min(tv * (fh / h), tv * (w / h) * (fw / w)) * occ;
-    return radius * Math.sqrt(1 + 1 / (t * t));
-  }
-
   /**
    * Distance along `dir` from `center` at which the box (all eight corners) fits `occ` of the free
    * area. Exact for the box, unlike a sphere, which wastes space on elongated models.
    */
   fitBoxDistance(box: Box3, dir: Vector3, occ = 0.9, center = box.getCenter(new Vector3())): number {
-    const corners: Vector3[] = [];
-    for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) corners.push(new Vector3(x, y, z));
-    return this.fitPointsDistance(corners, dir, occ, center);
+    return this.fitPointsDistance(boxCorners(box), dir, occ, center);
   }
 
-  /** Offset (in the image plane) from `from` to the middle of the points' silhouette seen along `dir`. */
-  silhouetteShift(points: Vector3[], dir: Vector3, from: Vector3): Vector3 {
+  /** Offset (in the image plane) from `from` to the middle of the points' silhouette seen along `dir`; with `eye`, as a camera that far from `from` sees it (near parts look larger). */
+  silhouetteShift(points: Vector3[], dir: Vector3, from: Vector3, eye = Infinity): Vector3 {
     const d = dir.clone().normalize();
     const r = new Vector3().crossVectors(new Vector3(0, 1, 0), d);
     if (r.lengthSq() < 1e-6) r.set(1, 0, 0);
@@ -356,7 +443,9 @@ export class Stage {
     // plain numbers, no calls per point: the story runs this over some 15 000 points every frame (5 to 8 ms on an iPad with vector calls)
     const rx = r.x, ry = r.y, rz = r.z, ux = u.x, uy = u.y, uz = u.z, fr = from.dot(r), fu = from.dot(u);
     for (let i = 0; i < points.length; i++) {
-      const { x, y, z } = points[i], a = x * rx + y * ry + z * rz - fr, b = x * ux + y * uy + z * uz - fu;
+      const { x, y, z } = points[i];
+      let a = x * rx + y * ry + z * rz - fr, b = x * ux + y * uy + z * uz - fu;
+      if (eye !== Infinity) { const s = eye / (eye - ((x - from.x) * d.x + (y - from.y) * d.y + (z - from.z) * d.z)); a *= s; b *= s; }
       if (a < r0) r0 = a;
       if (a > r1) r1 = a;
       if (b < u0) u0 = b;
@@ -441,8 +530,15 @@ export class Stage {
     const off = this.homePose.position.clone().sub(this.homePose.target);
     const grow = this.fitBoxDistance(box, this.homeDir) / this.fitBoxDistance(ref, this.homeDir);
     const target = this.homePose.target.clone().add(box.getCenter(new Vector3()).sub(ref.getCenter(new Vector3())));
+    if (this.include.length && !t) {
+      const c = box.getCenter(new Vector3()), dir = this.homeIsBase && this.easing() && window.matchMedia('(orientation: portrait)').matches ? this.phoneDir() : this.homeDir;
+      const pts = [...(this.surfaceAt?.(0) ?? boxCorners(box)), ...this.include];
+      let d = this.fitPointsDistance(pts, dir, 0.94, c);
+      for (let k = 0; k < 3; k++) { c.add(this.silhouetteShift(pts, dir, c, d)); d = this.fitPointsDistance(pts, dir, 0.94, c); }
+      return { position: c.clone().addScaledVector(dir, d / this.frameScale()).toArray(), target: c.toArray() };
+    }
     // a portrait tablet (iPad 768 wide: the open parts panel leaves a narrow free area) gets the same fit: the authored pose left the engine at about 40 % of the width
-    if (window.matchMedia('(max-width: 720px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape), (min-width: 721px) and (max-width: 1100px) and (orientation: portrait)').matches) {
+    if (this.easing()) {
       // phone (portrait, or landscape: a short screen): the free area is the limit and the authored distance (fitted for the desktop free area) leaves the
       // model at about two thirds of it, off-centre. Fit the box to PHONE_FILL of the real free area (insets = header,
       // legend, bar) around its own centre instead (poseOf multiplies by frameScale again, so the distance is divided by it).
@@ -454,7 +550,11 @@ export class Stage {
       const dir = !landscape && this.homeIsBase ? this.phoneDir() : this.homeDir;
       // aim at the middle of the silhouette (not of the box), then fit it
       if (pts) c.add(this.silhouetteShift(pts, dir, c));
-      const dist = (pts ? this.fitPointsDistance(pts, dir, landscape ? LANDSCAPE_FILL : PORTRAIT_FILL, c) : this.fitBoxDistance(box, dir, PHONE_FILL, c)) / this.frameScale();
+      const fill = landscape ? LANDSCAPE_FILL : PORTRAIT_FILL;
+      let raw = pts ? this.fitPointsDistance(pts, dir, fill, c) : this.fitBoxDistance(box, dir, PHONE_FILL, c);
+      // centre it as the lens sees it, then fit again: the flat-picture centre left a deep machine a tenth narrower than asked
+      for (let k = 0; pts && k < 2; k++) { c.add(this.silhouetteShift(pts, dir, c, raw)); raw = this.fitPointsDistance(pts, dir, fill, c); }
+      let dist = raw / this.frameScale();
       const w = this.homeWiden;
       c.y += (w - 1) * 1.6;
       return { position: c.clone().addScaledVector(dir, dist * w).toArray(), target: c.toArray() };
@@ -494,8 +594,9 @@ export class Stage {
   /** An authored pose as it sits on this screen: same target and direction, distance scaled by `frameScale`. */
   private poseOf(view: View): { position: Vector3; target: Vector3 } {
     const target = new Vector3().fromArray(view.target);
-    const off = new Vector3().fromArray(view.position).sub(target).multiplyScalar(this.frameScale());
-    return { position: target.clone().add(off), target };
+    const position = new Vector3().fromArray(view.position).sub(target).multiplyScalar(this.frameScale()).add(target);
+    this.fence?.limit(position, target, this.finalAmount?.() ?? 0);
+    return { position, target };
   }
 
   /**
@@ -542,9 +643,42 @@ export class Stage {
 
   /** Back to the authored default pose (for the model as it will be when a running explode ends). */
   resetView(instant = false) {
+    this.zoomed = false;
     this.homeActive = true;
     this.focused = false;
     return this.applyView(() => this.homeView(), instant);
+  }
+
+  /**
+   * The camera still holds an authored close-up (nobody has orbited, zoomed or panned since): ease back to the home framing,
+   * which shows the whole machine as it is (or is about to be) inside the free area. Returns false when the hand has the camera.
+   */
+  refitWhole(): boolean {
+    if (!this.focused) {
+      if (!this.exMissed || this.dragging || !this.boxAt) return false;
+      this.exMissed = false;
+      if (this.homeActive) { void this.resetView(); return true; }
+      const box = this.boxAt(this.exS), target = box.getCenter(new Vector3()), off = this.camera.position.clone().sub(this.controls.target), dir = off.clone().normalize();
+      const dist = Math.max(off.length(), this.fitBoxDistance(box, dir, 0.92, target)) / this.frameScale();
+      void this.applyView({ position: target.clone().addScaledVector(dir, dist).toArray(), target: target.toArray() });
+      return true;
+    }
+    void this.resetView();
+    return true;
+  }
+
+  /**
+   * Explode all / Assemble is about to run. A close-up is let go (the explode framing then carries the camera from it to the home
+   * framing on the explode's own clock); a camera the visitor has moved keeps its direction but ends with the whole machine in the frame.
+   */
+  prepareExplode() {
+    if (this.focused) {
+      this.focused = false;
+      this.homeActive = true;
+      this.heldDist = 0;
+      this.resizeLimits();
+      this.ex = undefined;
+    } else if (!this.homeActive) this.fitAllUntil = performance.now() + 400;
   }
 
   private cancelCamera() {
@@ -556,12 +690,14 @@ export class Stage {
   /** The move ended on `to`: hand the camera back to OrbitControls with limits that already contain the pose. */
   private land(to: { position: Vector3; target: Vector3 }) {
     this.heldDist = this.focused ? to.position.distanceTo(to.target) : 0;
+    if (!this.focused && this.homeActive) this.easeHome = { dist: to.position.distanceTo(to.target), center: to.target.clone() };
     this.resizeLimits();
     this.controls.enabled = true;
   }
 
   /** Puts the camera at a pose and clears anything OrbitControls still had queued (damping, wheel zoom), so nothing drifts on. */
-  private setPose(position: Vector3, target: Vector3) {
+  private setPose(position: Vector3, target: Vector3, step = false) {
+    if (!step) this.fence?.place();
     this.camera.position.copy(position);
     this.controls.target.copy(target);
     const c = this.controls as unknown as { _sphericalDelta?: Spherical; _panOffset?: Vector3; _scale?: number };
@@ -660,10 +796,13 @@ export class Stage {
     m.k = Math.min(1, m.k + Math.min(MAX_STEP, dt) / m.seconds);
     const e = ease.camera(m.k); // one curve for every move; peak speed 1.9x the mean, so a flight starts and ends softly and never whips
     const { from, to, turn } = m as Required<Move>;
-    const d0 = from.off.length(), d1 = to.position.distanceTo(to.target);
-    const tgt = from.target.clone().lerp(to.target, e);
-    const dir = from.off.clone().normalize().applyQuaternion(new Quaternion().slerp(turn, e));
-    this.setPose(tgt.clone().addScaledVector(dir, d0 + (d1 - d0) * e), tgt);
+    if (this.fence) { const p = this.fence.fly(from, to, e, this.currentAmount?.() ?? 0); this.setPose(p.position, p.target); }
+    else {
+      const d0 = from.off.length(), d1 = to.position.distanceTo(to.target);
+      const tgt = from.target.clone().lerp(to.target, e);
+      const dir = from.off.clone().normalize().applyQuaternion(new Quaternion().slerp(turn, e));
+      this.setPose(tgt.clone().addScaledVector(dir, d0 + (d1 - d0) * e), tgt);
+    }
     // the free area (a panel opening with the move) slides on the same clock
     const g = this.insetsGoal, fi = from.insets;
     const mix = (k: keyof Insets) => fi[k] + (g[k] - fi[k]) * e;
@@ -689,7 +828,8 @@ export class Stage {
   explodeFrame(s: number) {
     const prev = this.exS;
     this.exS = s;
-    if (this.focused || this.move || !this.autoOwns() || !this.boxAt) { this.ex = undefined; return; }
+    if (this.focused || this.move || !this.autoOwns() || !this.boxAt) { this.ex = undefined; this.exMissed = !this.focused && !this.dragging; return; }
+    this.exMissed = false;
     this.ex ??= this.explodeAnchors(prev);
     const { u0, p, a, b } = this.ex;
     const u = exEase(s);
@@ -702,6 +842,17 @@ export class Stage {
       const need = this.fitBoxDistance(this.boxAt!(s), dir, 0.92, pose.target) * MathUtils.clamp(u / 0.45, 0, 1);
       if (d < need) pose.position.copy(pose.target).addScaledVector(dir, need);
     }
+    // at home: between the two fits a part can swing wider than either end (the cowl doors), so the camera keeps at
+    // least the distance the silhouette needs there (blended between the tenths, whose surface points are cached)
+    if (this.homeActive && this.surfaceAt && s > 0.0005) {
+      const q = Math.min(1, Math.max(0, s)) * 10, i = Math.min(9, Math.floor(q)), f = q - i;
+      const dir = pose.position.clone().sub(pose.target), d = dir.length();
+      dir.normalize();
+      const needAt = (k: number) => this.fitPointsDistance(this.surfaceAt!(k / 10), dir, 0.99, pose.target);
+      const need = MathUtils.lerp(needAt(i), needAt(i + 1), f) * (this.easing() ? 1 : MathUtils.clamp(u / 0.1, 0, 1));
+      if (d < need) pose.position.copy(pose.target).addScaledVector(dir, need);
+    }
+    this.fence?.limit(pose.position, pose.target, s);
     this.setPose(pose.position, pose.target);
   }
 
@@ -724,7 +875,8 @@ export class Stage {
         if (fitAll) dist = Math.max(dist, this.fitBoxDistance(box, dir, 0.92, target));
         return { target, position: target.clone().addScaledVector(dir, dist) };
       };
-      a = at(box0, false);
+      a = at(box0, performance.now() < this.fitAllUntil);
+      this.fitAllUntil = 0;
       b = at(box1, true);
     }
     if (s0 <= 0.0005) a = p;
@@ -734,39 +886,14 @@ export class Stage {
 
   // ---- contact shadow ----------------------------------------------------------------------
 
-  /** Fetches the studio HDRI (lazy chunk, ~100 KB), prefilters it once and drops the source. Falls back to a built-in room if it cannot load. */
+  /** Draws the studio light (src/studioEnv.ts) and prefilters it once; after a lost context `relight` refills the same texture. */
   private async loadEnvironment(renderer: WebGLRenderer): Promise<void> {
-    const pmrem = new PMREMGenerator(renderer);
     performance.mark('sc:env-start');
-    try {
-      try {
-        const { HDRLoader } = await import('three/examples/jsm/loaders/HDRLoader.js');
-        performance.mark('sc:env-chunk');
-        const tex = await new HDRLoader().loadAsync(`${Stage.envBase ?? import.meta.env.BASE_URL.replace(/\/?$/, '/')}env/studio.hdr`);
-        // the loader asks for flipY, and uploading a typed array with UNPACK_FLIP_Y is deprecated (Firefox warns on it): turn the rows over once here instead
-        const img = tex.image as { data: ArrayLike<number> & { length: number }; width: number; height: number };
-        if (tex.flipY && img?.data && 'set' in img.data) {
-          const d = img.data as unknown as Uint16Array | Float32Array, row = img.width * 4, copy = d.slice();
-          for (let y = 0; y < img.height; y++) d.set(copy.subarray((img.height - 1 - y) * row, (img.height - y) * row), y * row);
-          tex.flipY = false;
-        }
-        tex.mapping = EquirectangularReflectionMapping;
-        performance.mark('sc:env-hdr');
-        this.envTarget = pmrem.fromEquirectangular(tex, this.envTarget);
-        this.scene.environment = this.envTarget.texture;
-        tex.dispose();
-      } catch (err) {
-        console.warn('studio environment not available, using the fallback room', err);
-        const { RoomEnvironment } = await import('three/examples/jsm/environments/RoomEnvironment.js');
-        this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-      }
-    } finally {
-      performance.mark('sc:env-end');
-      pmrem.dispose();
-    }
+    this.scene.environment = lightRoom(renderer, 'studio').texture;
+    performance.mark('sc:env-end');
   }
 
-  /** Resolves when the image-based lighting (the HDRI environment) is set on the scene; the shaders compile against it. */
+  /** Resolves when the image-based lighting is set on the scene; the shaders compile against it. */
   environmentReady(): Promise<unknown> { return this.envReady; }
 
   /** Compiles every shader of the scene (in parallel where the browser can), after any module has added its lights and materials, so the first frame and the first fade never stall. Waits for the environment too. */
@@ -802,6 +929,14 @@ export class Stage {
     this.scene.add(floor);
     this.floor = floor;
     this.scene.traverse((o) => { const m = o as Mesh; if (m.isMesh && m !== plane && m !== floor) m.castShadow = true; });
+  }
+
+  /** Light tier: a quarter of the shadow map, a shorter blur, fewer refreshes. Blurring the large map costs a small phone GPU more than drawing the machine. */
+  lightShadow() {
+    const s = this.key.shadow;
+    s.dispose(); s.map = s.mapPass = null;
+    s.mapSize.set(512, 512); s.radius = 9; s.blurSamples = 8;
+    this.shadowEvery = 4; this.shadowTick = 0;
   }
 
   /** Strength of the floor shadows (0-1); the hangar lowers it a little. Eases are the caller's job. */
@@ -850,7 +985,8 @@ export class Stage {
       const off = cam.clone().sub(tgt);
       const dist = off.length();
       off.normalize();
-      const gd = goal.position.distanceTo(goal.target);
+      this.easeHome = { dist: goal.position.distanceTo(goal.target), center: goal.target };
+      const gd = this.easedDistance(this.easeHome.dist, off, goal.target);
       tgt.lerp(goal.target, f);
       cam.copy(tgt).addScaledVector(off, dist + (gd - dist) * f);
     } else if (this.goalF !== 1 || this.goalShift.lengthSq() > 0) {
@@ -869,10 +1005,11 @@ export class Stage {
   private keepOut(dt: number) {
     const f = reducedMotion() ? 1 : 1 - Math.exp(-dt * 8);
     const cam = this.camera.position;
+    const min = this.ball.r * 0.1;
     for (const o of this.obstacles) {
-      const d = cam.distanceTo(o.c);
-      const min = o.r * 2.2;
-      if (d < min && d > 1e-4) cam.lerp(o.c.clone().addScaledVector(cam.clone().sub(o.c).normalize(), min), f);
+      const p = o.clampPoint(cam, new Vector3()), d = cam.distanceTo(p);
+      if (d < 1e-4) o.getCenter(p); // inside the part: straight out, away from its middle
+      if (d < min) cam.addScaledVector(p.sub(cam).normalize(), (d - min) * f);
     }
   }
 
@@ -910,14 +1047,17 @@ export class Stage {
       // made up over the next ones instead of in a leap, and a steadily slow device still turns at the right speed
       this.turnDt += (dt - this.turnDt) * 0.12;
       const turn = this.turnDt;
-      if (this.controls.autoRotate) { this.turnT += turn; const k = Math.min(1, this.turnT / 1.4); this.controls.autoRotateSpeed = AUTO_TURN * k * k * (3 - 2 * k); }
+      if (this.controls.autoRotate) { this.turnT += turn; const k = Math.min(1, this.turnT / 1.4); this.controls.autoRotateSpeed = AUTO_TURN * k * k * (3 - 2 * k) * (this.fence?.swing(turn) ?? 1); }
+      this.controls.maxPolarAngle = this.floorPolar();
       this.controls.update(turn);
+      if (user || !this.homeActive) this.easeStep(dt);
       if (user) { this.keepOut(dt); this.clampTarget(); }
       // the damping of a pan can outlast the user tail, also into a home or explode framing that starts meanwhile: every
       // camera but a part focus stays clamped (those framings aim inside the bounds, so for them the clamp is a no-op)
       else if (!this.focused) this.clampTarget();
+      this.fence?.step(this, dt, this.zoomed);
     }
-    if (this.shadowTick++ % this.shadowEvery === 0) this.renderer.shadowMap.needsUpdate = true;
+    if (this.shadowTick === 0 || this.shadowStirs?.() !== false) { if (this.shadowTick++ % this.shadowEvery === 0) this.renderer.shadowMap.needsUpdate = true; }
     this.renderer.render(this.scene, this.camera);
   }
 }

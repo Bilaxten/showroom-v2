@@ -4,8 +4,10 @@
 //  - nothing about it is visible: no loading / detail text anywhere in the page, no spinner or progress bar after the first frame;
 //  - Inspect pressed on the lite model works (explode, X-ray, a part card) and all of it is still there after the swap; Save PNG pressed
 //    early waits for the swap and then completes (the queue);
-//  - a warm visit (the full model is already cached) never shows the lite one; the pump set (variants, #cfg=) swaps the same way;
+//  - a warm visit and a fast link, where both models arrive together, start on the lite one too (compiling the full one is what takes long), and a
+//    model turned by hand and an open part card stay as they are across that early swap; the pump set (variants, #cfg=) swaps the same way;
 //  - a full model that never comes (blocked) leaves a working viewer on the lite model.
+import './deadline.mjs';
 import { chromium } from 'playwright';
 import { speedServer } from './speed-server.mjs';
 
@@ -52,7 +54,7 @@ try {
   const { page } = a;
   await readyLite(page);
   const first = await page.evaluate(() => ({ lod: window.__showcase.lod, text: document.body.innerText, loaderHidden: document.getElementById('loader').hidden || getComputedStyle(document.getElementById('loader')).display === 'none', parts: window.__showcase.rig.parts.size, tri: window.__showcase.rig.allMeshes.reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0), verts: window.__showcase.rig.parts.get('fan').meshes[0].geometry.attributes.position.count }));
-  check('the lite proxy is the first live model on a throttled link', first.lod === 'lite' && first.parts === 18, `lod ${first.lod}, ${first.parts} parts, ${Math.round(first.tri)} triangles`);
+  check('the lite proxy is the first live model on a throttled link', first.lod === 'lite' && first.parts === 19, `lod ${first.lod}, ${first.parts} parts, ${Math.round(first.tri)} triangles`);
   check('no loading / detail text in the page while the proxy is shown', !TEXT.test(clean(first.text)), JSON.stringify(first.text.match(TEXT)));
 
   // Inspect on the lite model: explode, X-ray and a part card work at once
@@ -63,9 +65,11 @@ try {
   await page.waitForTimeout(400);
   await page.locator('#view-seg button[data-view="xray"]').click(); // so X-ray comes after it
   await page.waitForTimeout(700);
+  const card = await page.evaluate(() => window.__showcase.openHotspot);
   await page.locator('#explode').fill('55').catch(() => undefined);
+  await page.waitForTimeout(400);
   const early = await page.evaluate(() => { const s = window.__showcase; return { lod: s.lod, view: s.viewMode, open: s.openHotspot, explode: s.explode, ghost: s.ghost }; });
-  check('Inspect works on the proxy (X-ray, part card, explode slider)', still === 'lite' && early.view === 'xray' && !!early.open, JSON.stringify(early));
+  check('Inspect works on the proxy (X-ray, part card, explode slider: it closes the card and keeps the dragged amount)', still === 'lite' && early.view === 'xray' && !!card && !early.open && Math.abs(early.explode - 0.55) < 0.02, JSON.stringify({ card, early }));
   // Save PNG pressed early: queued until the swap
   const png = page.evaluate(() => window.__showcase.app.snapshot.save().then((n) => ({ n, lod: window.__showcase.lod })));
   const pngEarly = await Promise.race([png.then(() => 'done'), new Promise((r) => setTimeout(() => r('waiting'), 150))]);
@@ -75,9 +79,9 @@ try {
   check('...and completes right after the swap', !!saved.n && saved.lod === 'full', JSON.stringify(saved));
   await page.waitForTimeout(500);
   const after = await page.evaluate(() => { const s = window.__showcase; return { lod: s.lod, view: s.viewMode, open: s.openHotspot, explode: s.explode, ghost: s.ghost, verts: s.rig.parts.get('fan').meshes[0].geometry.attributes.position.count, parts: s.rig.parts.size, hot: s.hotspotCount, text: document.body.innerText, meshes: s.rig.allMeshes.length }; });
-  check('the real model is in: more geometry, same parts', after.verts > first.verts * 2 && after.parts === 18, `fan vertices ${first.verts} -> ${after.verts}`);
+  check('the real model is in: more geometry, same parts', after.verts > first.verts * 2 && after.parts === 19, `fan vertices ${first.verts} -> ${after.verts}`);
   check('X-ray, the open part card and the explode amount carried across the swap', after.view === 'xray' && after.open === early.open && Math.abs(after.explode - early.explode) < 0.02 && Math.abs(after.ghost - early.ghost) < 0.05, JSON.stringify({ early, after: { view: after.view, open: after.open, explode: after.explode, ghost: after.ghost } }));
-  check('hotspots are there after the swap (no ghost parts left: one mesh set)', after.hot > 0 && after.meshes === 53, `${after.hot} hotspots, ${after.meshes} meshes`);
+  check('hotspots are there after the swap (no ghost parts left: one mesh set)', after.hot > 0 && after.meshes === 96, `${after.hot} hotspots, ${after.meshes} meshes`);
   check('no loading / detail text after the swap', !TEXT.test(clean(after.text)));
   const rec = await page.evaluate(() => window.__rec);
   const swapAt = rec.findIndex((r) => r.lod === 'full');
@@ -105,16 +109,38 @@ try {
     await c.ctx.close();
   }
 
-  // ======================= warm visit: the full model is cached, the proxy is skipped ==================================================
+  // ======================= warm visit: the full model is cached, the proxy still comes first ===========================================
   {
     const w = await open('', { net: null, ctx: a.ctx });
     await readyLite(w.page);
     const lod = await w.page.evaluate(() => { const r = window.__rec ?? []; return { first: window.__showcase.lod, everLite: r.some((x) => x.lod === 'lite') }; });
-    check('a warm visit (full model cached) never shows the proxy', lod.first === 'full' && !lod.everLite, JSON.stringify(lod));
+    check('a warm visit (full model cached) starts on the proxy', lod.everLite, JSON.stringify(lod));
+    await full(w.page); // throws when the full model does not follow
     check('no console errors (warm)', w.errors.length === 0, w.errors.join(' | '));
     await w.page.close();
   }
   await a.ctx.close();
+
+  // ======================= fast link: both models arrive together; the swap comes while the visitor is already at work ==================
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-US' });
+    await ctx.addInitScript(RECORD);
+    // `serial` in the address hides the parallel compile extension
+    await ctx.addInitScript(() => { const P = WebGL2RenderingContext.prototype, f = P.getExtension; P.getExtension = function (n) { return n === 'KHR_parallel_shader_compile' && location.search.includes('serial') ? null : f.call(this, n); }; });
+    for (const q of ['', '?serial=1']) { // `serial`: a browser without parallel shader compiling (Firefox) links one shader per frame
+      const f = await open(q, { net: null, ctx });
+      await readyLite(f.page);
+      const was = await f.page.evaluate(() => { const s = window.__showcase, a = s.app; const lod = s.lod; document.getElementById('btn-inspect').click(); a.parts.selectPart('fan'); return { lod, open: s.openHotspot }; });
+      await f.page.mouse.move(700, 420); await f.page.mouse.down(); await f.page.mouse.move(560, 420, { steps: 6 }); await f.page.mouse.up();
+      await full(f.page);
+      await f.page.waitForTimeout(1200);
+      const r = await f.page.evaluate(() => { const s = window.__showcase, rec = window.__rec, i = rec.findIndex((x) => x.lod === 'full'), v = (from, to) => Math.max(...rec.slice(from, to).map((x, k) => Math.hypot(...x.cam.map((c, j) => c - rec[from + k - 1].cam[j])) / Math.max(7, x.t - rec[from + k - 1].t))), speed = v(Math.max(2 + rec.findLastIndex((x) => !x.cam), i - 40), i - 3), atSwap = v(i - 3, i + 5), live = rec.filter((x) => x.state === 'ready' && x.tri >= 0); return { lod: s.lod, open: s.openHotspot, speed: +speed.toFixed(4), atSwap: +atSwap.toFixed(4), blank: live.filter((x) => !x.tri).length, p: [rec[i - 1]?.p, rec[Math.min(rec.length - 1, i + 3)]?.p] }; });
+      check(`fast link${q ? ', one shader per frame' : ''}: starts on the proxy; the open card and the hand-turned view stay across the swap, no jump, no empty frame, no late shader`, was.lod === 'lite' && !!was.open && r.open === was.open && r.lod === 'full' && r.atSwap <= r.speed * 1.3 + 0.01 && r.blank === 0 && r.p[1] <= r.p[0], JSON.stringify({ was, r }));
+      check(`no console errors (fast link${q ? ', serial' : ''})`, f.errors.length === 0, f.errors.join(' | '));
+      await f.page.close();
+    }
+    await ctx.close();
+  }
 
   // ======================= pump set: variants and a configuration code ==================================================================
   {
@@ -139,7 +165,7 @@ try {
     await readyLite(b.page);
     await b.page.waitForTimeout(800);
     const r = await b.page.evaluate(() => ({ lod: window.__showcase.lod, parts: window.__showcase.rig.parts.size, err: document.body.dataset.state }));
-    check('a blocked full model leaves a working viewer on the proxy', r.lod === 'lite' && r.parts === 18 && r.err === 'ready', JSON.stringify(r));
+    check('a blocked full model leaves a working viewer on the proxy', r.lod === 'lite' && r.parts === 19 && r.err === 'ready', JSON.stringify(r));
     await b.ctx.close();
   }
 } finally { await browser.close(); server.stop(); }

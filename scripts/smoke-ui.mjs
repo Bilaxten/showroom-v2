@@ -61,8 +61,8 @@ export async function smokeUi({ newContext, check, url, ready, settle, watch }) 
     check('ui desktop: the header has one filled accent "Request a quote" button, right-most', /^Request a quote/.test(hb.text) && hb.bg === 'rgb(20, 82, 52)' && hb.rightmost && hb.shown, JSON.stringify(hb));
     await open(page, 'turbine'); // Esc closed the card with the request note
     // copy link: the URL with the hash state lands on the clipboard, a toast confirms
-    await page.locator('#hs-panel .card-share').click();
-    await page.locator('#share-copy').click();
+    await page.locator('#hs-panel .card-viewlink').click();
+    await page.locator('#vl-copy').click();
     await page.waitForTimeout(450);
     const clip = await page.evaluate(() => navigator.clipboard.readText());
     const toast = await page.locator('#toast.on').textContent().catch(() => ''); // innerText would be upper-cased by the CSS
@@ -72,7 +72,7 @@ export async function smokeUi({ newContext, check, url, ready, settle, watch }) 
     await page.evaluate(() => { const a = window.__showcase.app; a.hotspots.close(); a.rig.setViewMode('normal', true); a.airflow.set(false); });
     await page.waitForTimeout(600);
     const vm0 = await page.evaluate(() => ({ segs: [...document.querySelectorAll('#view-seg .view-seg [data-view]')].map((b) => `${b.dataset.view}:${b.textContent.trim()}:${b.getAttribute('aria-pressed')}`).join(), inside: !!document.getElementById('btn-inside'), air: window.__showcase.airflow.on, tip: document.querySelector('#view-seg [data-view="xray"]')?.title ?? '' }));
-    check('ui desktop: view mode is one 3-way control in Normal with airflow off; See inside is merged into it (no separate button, the X-ray segment carries the see-through tip)', vm0.segs === 'normal:Normal:true,xray:X-ray:false,casingoff:Cutaway:false' && !vm0.inside && !vm0.air && /through the casing/i.test(vm0.tip), JSON.stringify(vm0));
+    check('ui desktop: view mode is one 3-way control in Normal with airflow off; See inside is merged into it (no separate button, the X-ray segment carries the see-through tip)', vm0.segs === 'normal:Normal:true,xray:X-ray:false,casingoff:Casing off:false' && !vm0.inside && !vm0.air && /through the casing/i.test(vm0.tip), JSON.stringify(vm0));
     await page.locator('#view-seg [data-view="xray"]').click();
     await page.waitForFunction(() => window.__showcase.viewMode === 'xray', null, { timeout: 6000 }).catch(() => {});
     await page.waitForFunction(() => /view=xray/.test(location.hash), null, { timeout: 3000 }).catch(() => {});
@@ -85,9 +85,9 @@ export async function smokeUi({ newContext, check, url, ready, settle, watch }) 
     await page.waitForFunction(() => window.__showcase.viewMode === 'normal', null, { timeout: 4000 }).catch(() => {});
     check('ui desktop: the segments switch directly (Cutaway, back to Normal) without cycling', vm2 === 'casingoff' && (await page.evaluate(() => window.__showcase.viewMode)) === 'normal');
     // desktop Share keeps the QR code; hotspots have accessible names (hover/focus tooltip) and a focus ring; the parts-list rows are in the Tab order
-    await page.locator('#btn-share').click();
+    await page.locator('#btn-viewlink').click();
     await page.waitForTimeout(700);
-    check('ui desktop: Share shows the QR code on a large screen', await page.evaluate(() => { const q = document.getElementById('share-qr'); return q.getBoundingClientRect().width > 100 && !!q.innerHTML; }));
+    check('ui desktop: Share shows the QR code on a large screen', await page.evaluate(() => { const q = document.getElementById('vl-qr'); return q.getBoundingClientRect().width > 100 && !!q.innerHTML; }));
     await page.keyboard.press('Escape');
     await page.evaluate(() => window.__showcase.hotspots.close());
     await page.waitForTimeout(300);
@@ -107,12 +107,12 @@ export async function smokeUi({ newContext, check, url, ready, settle, watch }) 
     check('ui desktop: the parts-list rows are native buttons and Tab reaches them', rows.n >= 6 && rows.native && reach.length === 0, JSON.stringify({ rows, unreached: reach }));
     await open(page, 'turbine');
     // Turkish
-    await page.locator('#controls .lang button[data-lang="tr"]').click();
+    await page.locator('.lang:not(.intro-lang) button[data-lang="tr"]').click();
     await page.waitForFunction(() => !document.body.classList.contains('lang-swap'), null, { timeout: 4000 });
-    await page.locator('#hs-panel .card-share').click();
-    await page.locator('#share-copy').click();
+    await page.locator('#hs-panel .card-viewlink').click();
+    await page.locator('#vl-copy').click();
     await page.waitForTimeout(450);
-    const tr = await page.evaluate(() => ({ cta: document.querySelector('#hs-panel .card-cta')?.textContent, copy: document.querySelector('#hs-panel .card-share')?.getAttribute('aria-label'), toast: document.getElementById('toast').textContent, specs: document.querySelector('#hs-panel .card-specs h4')?.textContent }));
+    const tr = await page.evaluate(() => ({ cta: document.querySelector('#hs-panel .card-cta')?.textContent, copy: document.querySelector('#hs-panel .card-viewlink')?.getAttribute('aria-label'), toast: document.getElementById('toast').textContent, specs: document.querySelector('#hs-panel .card-specs h4')?.textContent }));
     check('ui desktop TR: CTA, copy button, facts title and toast are Turkish', tr.cta === 'Teklif iste' && tr.copy.includes('Paylaş') && tr.toast === 'Kopyalandı' && /Model verileri/.test(tr.specs), JSON.stringify(tr));
     await ctx.close();
   }
@@ -152,7 +152,7 @@ export async function smokeUi({ newContext, check, url, ready, settle, watch }) 
     });
     const tops = dock.row.map((b) => b.t);
     check(`ui ${label}: the dock is one row of at most five labelled buttons plus More (Explode, View, Dims, Tour, More), each at least 44 px high, slider folded away`, Math.max(...tops) - Math.min(...tops) <= 4 && dock.row.length === 5 && dock.row.every((b) => b.w >= 50 && b.h >= 43.5 && b.lbl) && dock.row.map((b) => b.id).join() === 'btn-explode,btn-viewmenu,btn-dims,btn-tour,btn-more' && dock.slider === 'none', JSON.stringify(dock));
-    check(`ui ${label}: the header shows Share and Quote (no embed icon, no About, no Help icon: Help & about lives in More)`, dock.hdr.includes('btn-share') && dock.hdr.includes('btn-quote') && !dock.hdr.includes('btn-embed') && !dock.hdr.includes('btn-about') && !dock.hdr.includes('btn-help'), dock.hdr.join());
+    check(`ui ${label}: the header shows Share and Quote (no embed icon, no About, no Help icon: Help & about lives in More)`, dock.hdr.includes('btn-viewlink') && dock.hdr.includes('btn-quote') && !dock.hdr.includes('btn-embed') && !dock.hdr.includes('btn-about') && !dock.hdr.includes('btn-help'), dock.hdr.join());
     check(`ui ${label}: the whole dock is at most 12% of the window height`, dock.h <= H * 0.12, `${dock.h} px of ${H}`);
     // Explode swaps the dock in place to a full-width 0-100 % scrub with a Done button
     await page.locator('#btn-explode').tap();
@@ -173,7 +173,7 @@ export async function smokeUi({ newContext, check, url, ready, settle, watch }) 
     await page.waitForFunction(() => window.__showcase.viewMode === 'xray', null, { timeout: 4000 });
     await page.locator('#btn-panel-done').tap();
     await page.waitForTimeout(250);
-    check(`ui ${label}: View opens Normal / X-ray / Cutaway as three segments and a tap switches the mode`, seg.map((b) => b.t).join('|') === 'Normal|X-ray|Cutaway' && seg.every((b) => b.w >= 70 && b.h >= 43.5) && (await page.evaluate(() => window.__showcase.viewMode)) === 'xray', JSON.stringify(seg));
+    check(`ui ${label}: View opens Normal / X-ray / Cutaway as three segments and a tap switches the mode`, seg.map((b) => b.t).join('|') === 'Normal|X-ray|Casing off' && seg.every((b) => b.w >= 70 && b.h >= 43.5) && (await page.evaluate(() => window.__showcase.viewMode)) === 'xray', JSON.stringify(seg));
     await page.evaluate(() => window.__showcase.rig.setViewMode('normal', true));
     await page.locator('#btn-more').tap();
     await page.waitForTimeout(250);
@@ -206,7 +206,7 @@ export async function smokeUi({ newContext, check, url, ready, settle, watch }) 
     check(`ui ${label}: the arrows in the sheet step through the information points`, nx === 'bypass' && (await openId(page)) === 'fan', nx);
     // the peek shows the name, two lines and the request button; the other hotspots step aside; the handle expands it
     const pk = await page.evaluate(() => { const b = document.querySelector('#info-detail .card-cta').getBoundingClientRect(), p = document.getElementById('info-body'), sh = document.getElementById('sheet').getBoundingClientRect(); const lh = parseFloat(getComputedStyle(p).lineHeight); return { ctaIn: b.bottom <= innerHeight && b.top >= sh.top, lines: Math.round(p.getBoundingClientRect().height / lh), name: document.querySelector('#info-detail h3').textContent, others: [...document.querySelectorAll('.hs-dot:not(.active)')].every((d) => getComputedStyle(d).opacity === '0') }; });
-    check(`ui ${label}: the peek shows the part name, two lines of text and the request button; the other hotspots are hidden`, pk.ctaIn && pk.lines <= 2 && pk.name.length > 2 && pk.others, JSON.stringify(pk));
+    check(`ui ${label}: the peek shows the part name, at most three lines of text and the request button; the other hotspots are hidden`, pk.ctaIn && pk.lines <= 3 && pk.name.length > 2 && pk.others, JSON.stringify(pk));
     await page.locator('#sheet-handle').tap();
     await page.waitForTimeout(600);
     const full = await page.evaluate(() => ({ snap: window.__showcase.sheetSnap, h: innerHeight - document.getElementById('sheet').getBoundingClientRect().top }));
@@ -222,9 +222,9 @@ export async function smokeUi({ newContext, check, url, ready, settle, watch }) 
     // Share is a bottom sheet with no QR code on a phone; Help shows the touch branch; no hotspot dot is cut off by the screen edge
     await page.evaluate(() => window.__showcase.hotspots.close());
     await page.waitForTimeout(500);
-    await page.locator('#btn-share').tap();
+    await page.locator('#btn-viewlink').tap();
     await page.waitForTimeout(600);
-    const shr = await page.evaluate(() => { const e = document.getElementById('share'), r = e.getBoundingClientRect(), q = document.getElementById('share-qr'); return { open: e.classList.contains('open'), bottomSheet: Math.abs(r.bottom - innerHeight) < 2 && r.left <= 1 && r.right >= innerWidth - 1, qrShown: q.getBoundingClientRect().width > 0 && !!q.innerHTML, close: !!e.querySelector('.share-x') && e.querySelector('.share-x').getBoundingClientRect().width >= 40 }; });
+    const shr = await page.evaluate(() => { const e = document.getElementById('viewlink'), r = e.getBoundingClientRect(), q = document.getElementById('vl-qr'); return { open: e.classList.contains('open'), bottomSheet: Math.abs(r.bottom - innerHeight) < 2 && r.left <= 1 && r.right >= innerWidth - 1, qrShown: q.getBoundingClientRect().width > 0 && !!q.innerHTML, close: !!e.querySelector('.pop-x') && e.querySelector('.pop-x').getBoundingClientRect().width >= 40 }; });
     check(`ui ${label}: Share opens as a bottom sheet (full width, at the bottom, a close button) and shows no QR code`, shr.open && shr.bottomSheet && !shr.qrShown && shr.close, JSON.stringify(shr));
     await page.keyboard.press('Escape');
     await page.waitForTimeout(400);

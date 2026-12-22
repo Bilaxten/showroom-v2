@@ -16,16 +16,41 @@ const out = fileURLToPath(new URL('../test-results/', import.meta.url));
 mkdirSync(out, { recursive: true });
 
 const checks = [];
+let lastCheck = Date.now(), lastName = '(start)';
 const check = (name, ok, detail = '') => {
+  lastCheck = Date.now(); lastName = name;
   checks.push({ name, ok });
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
 };
 
-/** Runs one smoke part; a part that throws is recorded as a failure and the next part still runs, so one round gives the full list. */
+/** Hard time limits: nothing in this run may wait without an end. */
+const PART_MS = Number(process.env.SMOKE_PART_MS ?? 240000), IDLE_MS = Number(process.env.SMOKE_IDLE_MS ?? 90000), CLOSE_MS = 15000;
+const within = (ms, what, p) => { let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(new Error(`${what}: no answer in ${ms / 1000} s`)), ms); })]).finally(() => clearTimeout(t)); };
+const contexts = new Set();
+/** Which open pages still run script: a stuck one would be frozen for a visitor too. */
+async function pageStates(list = [...contexts]) {
+  const out = [];
+  for (const ctx of list) for (const p of ctx.pages()) out.push(`${p.url()} ${await within(5000, 'evaluate', p.evaluate(() => document.body.dataset.state)).then((v) => `answers (${v})`, (e) => `STUCK or gone (${String(e.message).split('\n')[0]})`)}`);
+  return out.join(' | ') || 'no open page';
+}
+/** `close()` of a page or context with a limit: a close that never ends is a failed check, and the run goes on. */
+function limitClose(target, ctx) {
+  const close = target.close.bind(target);
+  target.close = async (...a) => {
+    try { await within(CLOSE_MS, 'close', close(...a)); } catch (e) {
+      check(`close hung after "${lastName.slice(0, 120)}"`, false, `${e.message}; ${await pageStates([ctx]).catch(() => '?')}`);
+    }
+  };
+}
+/**
+ * Runs one smoke part; a part that throws is recorded as a failure and the next part still runs, so one round gives the full list.
+ * A failure names the second of the run: an outer `timeout N` shorter than the walk (desktop: about 9 minutes) ends the browser's processes first,
+ * and that reads as "Page crashed" and "GPU process exited unexpectedly: exit_code=-1073741819" at exactly N seconds.
+ */
 async function part(name, fn) {
-  try { await fn(); } catch (err) {
+  try { await within(PART_MS, `part ${name}`, fn()); } catch (err) {
     console.error(err);
-    check(`part "${name}" crashed: ${String(err?.message ?? err).split('\n')[0].slice(0, 160)}`, false);
+    check(`part "${name}" crashed ${Math.round(process.uptime())} s into the run: ${String(err?.message ?? err).split('\n')[0].slice(0, 160)}`, false);
   }
 }
 /** Standard deviation of luminance over the canvas region: ~0 means a blank canvas. */
@@ -71,13 +96,13 @@ async function langClicks(page, touch, label) {
   if (phoneMore) await page.locator('#btn-more').tap();
   for (const code of ['tr', 'en']) {
     const g = await page.evaluate((c) => {
-      const b = document.querySelector(`#controls .lang button[data-lang="${c}"]`), box = document.querySelector('#controls .lang').getBoundingClientRect(), r = b.getBoundingClientRect();
+      const b = document.querySelector(`.lang:not(.intro-lang) button[data-lang="${c}"]`), box = document.querySelector('.lang:not(.intro-lang)').getBoundingClientRect(), r = b.getBoundingClientRect();
       const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
       return { x: r.x + r.width / 2, y: r.y + r.height / 2, clipped: r.right > box.right + 0.5 || r.left < box.left - 0.5, onTop: top === b };
     }, code);
     if (touch) await page.touchscreen.tap(g.x, g.y); else await page.mouse.click(g.x, g.y);
     await page.waitForTimeout(300);
-    const now = await page.evaluate(() => ({ l: document.documentElement.lang, p: document.querySelector('#controls .lang button[aria-pressed="true"]')?.dataset.lang }));
+    const now = await page.evaluate(() => ({ l: document.documentElement.lang, p: document.querySelector('.lang:not(.intro-lang) button[aria-pressed="true"]')?.dataset.lang }));
     await langDone(page);
     check(`${label}: a real ${touch ? 'tap' : 'click'} on ${code.toUpperCase()} switches the language`, !g.clipped && g.onTop && now.l === code && now.p === code, JSON.stringify({ ...g, ...now }));
   }
@@ -194,7 +219,15 @@ const PACE_60 = () => {
   window.cancelAnimationFrame = (k) => { queue.delete(k); };
 };
 /** New context with the 60 Hz pacing (Chromium only: Firefox and WebKit pace themselves). */
-const newContext = async (opts) => { const ctx = await browser.newContext({ locale: 'en-US', ...opts }); if (!FIREFOX && !WEBKIT) await ctx.addInitScript(PACE_60); return ctx; };
+const newContext = async (opts) => {
+  const ctx = await within(30000, 'newContext', browser.newContext({ locale: 'en-US', ...opts }));
+  contexts.add(ctx); ctx.on('close', () => contexts.delete(ctx));
+  const newPage = ctx.newPage.bind(ctx);
+  ctx.newPage = async () => { const p = await within(30000, 'newPage', newPage()); limitClose(p, ctx); return p; };
+  limitClose(ctx, ctx);
+  if (!FIREFOX && !WEBKIT) await ctx.addInitScript(PACE_60);
+  return ctx;
+};
 /** WebGL renderer string and the measured frame rate: a software rasteriser (SwiftShader) is a harness fault, not a slow app. */
 async function logGpu(page, label) {
   const g = await page.evaluate(() => new Promise((res) => {
@@ -208,6 +241,13 @@ async function logGpu(page, label) {
 
 const server = await serveDist();
 let browser, ffHome;
+// no new check for IDLE_MS: something waits without a limit (an evaluate on a stuck page); name the pages and stop
+const watchdog = setInterval(() => {
+  if (Date.now() - lastCheck < IDLE_MS) return;
+  clearInterval(watchdog);
+  setTimeout(() => process.exit(3), 30000).unref();
+  pageStates().catch(() => '?').then((s) => { console.log(`FAIL smoke hung: no check for ${IDLE_MS / 1000} s after "${lastName}" (${s})`); process.exit(3); });
+}, 2000);
 try {
   // BROWSER=firefox runs the desktop checks in Playwright's Firefox (the engine of Zen); default is Chromium with the GPU.
   browser = WEBKIT
@@ -269,7 +309,15 @@ try {
   await page.waitForTimeout(1000);
   check('intro is shown over the model', (await S(page, () => window.__showcase.mode)) === 'intro' && await page.locator('#intro-title').isVisible());
   check('intro has ONE button, Inspect, and no tour started', await page.locator('#btn-inspect').isVisible() && (await page.locator('#intro button:not([data-lang]):not(.intro-chip)').count()) === 1 && (await page.locator('#btn-inspect').innerText()).trim().toLowerCase() === 'inspect' && (await S(page, () => window.__showcase.tour.state)) === 'idle');
-  check('intro presents the site, with the turbofan as the sample product', /machine/i.test(await page.locator('#intro-line').innerText()) && /sample product/i.test(await page.locator('#intro-sample-label').innerText()) && /turbofan/i.test(await page.locator('#intro-sample-name').innerText()));
+  check('intro presents the site: one sentence about machines, the sample products as chips, no "sample product" block', /machine/i.test(await page.locator('#intro-line').innerText()) && (await page.locator('#intro-products button, #intro-products a, #intro-products .intro-chip').allInnerTexts()).some((t) => /turbofan/i.test(t)) && (await page.locator('#intro-sample-label, #intro-sample-name, #intro-eyebrow').count()) === 0);
+  {
+    // the headline of the first painted frame (inline boot script in index.html) equals the text the app writes afterwards, in both languages
+    const { readFileSync } = await import('node:fs');
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), i18n = readFileSync(new URL('../src/i18n.ts', import.meta.url), 'utf8');
+    const boot = html.slice(html.indexOf('id="intro-boot"'));
+    const lines = [...i18n.matchAll(/introLine: '([^']+)'/g)].map((m) => m[1]);
+    check('the boot text of the intro line equals i18n introLine (EN and TR)', lines.length >= 2 && lines.every((l) => boot.includes(l)), lines.join(' | ').slice(0, 120));
+  }
   check('intro has headline and value line', (await page.locator('#intro-title').innerText()).length > 3 && (await page.locator('#intro-line').innerText()).length > 20);
   check('loader handed over', await page.locator('#loader').isHidden());
   check('the "Not to scale" bar is gone', (await page.locator('#scalebar').count()) === 0 && !/not to scale|ölçeksiz/i.test(await page.evaluate(() => document.body.textContent)));
@@ -282,7 +330,7 @@ try {
     await page.mouse.click(g.x, g.y);
     await langDone(page);
     const op = await S(page, () => window.__opac);
-    const after = await S(page, () => ({ title: document.getElementById('intro-title').textContent, lang: document.documentElement.lang, pressed: document.querySelector('#intro .lang button[aria-pressed="true"]').dataset.lang, other: document.querySelector('#controls .lang button[aria-pressed="true"]').dataset.lang }));
+    const after = await S(page, () => ({ title: document.getElementById('intro-title').textContent, lang: document.documentElement.lang, pressed: document.querySelector('#intro .lang button[aria-pressed="true"]').dataset.lang, other: document.querySelector('.lang:not(.intro-lang) button[aria-pressed="true"]').dataset.lang }));
     const mid = op.some((v) => v[0] < 0.2), steps = op.slice(1).map((v, i) => (Math.abs(v[0] - op[i][0]) * 16.7) / Math.max(16.7, v[1] - op[i][1]));
     check('intro EN/TR: the text swaps to Turkish and the controls switch follows', after.lang === 'tr' && after.title !== before && after.pressed === 'tr' && after.other === 'tr', JSON.stringify(after));
     check('intro EN/TR: slow soft crossfade (text goes out and in over many frames, no single-frame jump)', mid && op.length > 8 && Math.max(...steps) < 0.12, `min ${Math.min(...op.map((v) => v[0])).toFixed(2)}, frames ${op.length}, max step ${Math.max(...steps).toFixed(2)}`);
@@ -311,11 +359,21 @@ try {
   check('accent line tone is dark green #2a8c5a (rgb 42,140,90), fill tone #145234, not blue or orange; an active tool underline uses the line tone', accentChk.rgb === 'rgb(42, 140, 90)' && accentChk.u === 'rgb(42, 140, 90)' && accentChk.fill === 'rgb(20, 82, 52)', JSON.stringify(accentChk));
   check('About EN performance row says "simulated phone", not "phone proxy"', /simulated phone/.test(pj) && !/phone proxy/i.test(pj));
   await page.screenshot({ path: `${out}desktop-2a-default-tr.png` });
-  await page.locator('#controls .lang button[data-lang="en"]').click();
+  await page.locator('.lang:not(.intro-lang) button[data-lang="en"]').click();
   await langDone(page);
   await page.screenshot({ path: `${out}desktop-2b-default-en.png` });
   // the rest of the desktop walk starts from the plain view with the motion stopped
   await page.evaluate(() => { const s = window.__showcase; s.rig.setViewMode('normal', true); });
+  {
+    // the desktop dock: slider + Explode all | Normal X-ray Cutaway | Airflow, Dimensions, Tour | More; rare tools behind More, every button with a word, EN/TR in the header
+    const d = await page.evaluate(() => {
+      const vis = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && c.display !== 'none'; };
+      const bar = [...document.querySelectorAll('#controls .btn.tool')].filter(vis);
+      return { dock: document.documentElement.dataset.dock, bar: bar.map((b) => b.id), noWord: bar.filter((b) => !(b.querySelector('.lbl')?.textContent || '').trim() || getComputedStyle(b.querySelector('.lbl')).display === 'none').map((b) => b.id), langInHeader: !!document.querySelector('#top .top-actions > .lang'), langInDock: !!document.querySelector('#controls .lang'), over: document.documentElement.scrollWidth > innerWidth };
+    });
+    check('desktop dock: Airflow, Dimensions, Tour and More are on the bar, each with its word; rare tools sit behind More; EN/TR is in the header', d.dock === 'desk' && ['btn-airflow', 'btn-dims', 'btn-tour', 'btn-more'].every((i) => d.bar.includes(i)) && !d.bar.includes('btn-motion') && d.noWord.length === 0 && d.langInHeader && !d.langInDock && !d.over, JSON.stringify(d));
+  }
+  await page.locator('#btn-more').click();
   await page.locator('#btn-motion').click();
   await page.waitForTimeout(300);
   check('Inspect: free mode, controls visible, tour not started', (await S(page, () => window.__showcase.tour.state)) === 'idle' && true);
@@ -326,19 +384,18 @@ try {
   check('six hotspots on the air path, all buttons', (await S(page, () => window.__showcase.hotspotCount)) === 6 && ids.join() === 'fan,bypass,compressor,combustor,turbine,exhaust', ids.join());
   check('every part and animation node of the turbofan exists', await S(page, () => {
     const { rig } = window.__showcase;
-    return rig.parts.size === 18 && ['fan', 'spinner', 'shafts', 'turbine_lp', 'compressor_ip', 'compressor_hp', 'turbine_hp', 'ogv', 'compressor_case', 'core_case_front', 'combustor_case', 'turbine_case'].every((id) => rig.parts.has(id)) && !rig.parts.has('bypass_duct') && !rig.parts.has('fan_case') && rig.hasAnimations && rig.hasGhost && rig.hasExplode;
+    return rig.parts.size === 19 && ['fan', 'spinner', 'shafts', 'turbine_lp', 'compressor_ip', 'compressor_hp', 'turbine_hp', 'turbine_ip', 'ogv', 'compressor_case', 'core_case_front', 'combustor_case', 'turbine_case'].every((id) => rig.parts.has(id)) && !rig.parts.has('bypass_duct') && !rig.parts.has('fan_case') && rig.hasAnimations && rig.hasGhost && rig.hasExplode;
   }));
   const prod = await page.evaluate(() => fetch(new URL('products/turbofan/product.json', location.href)).then((r) => r.json()));
   const speed = (node) => prod.animations.find((a) => a.node === node)?.speed;
-  check('two spools: LP parts turn at 8, HP parts at 14, nothing else spins', ['spinner', 'fan', 'compressor_ip', 'shafts', 'turbine_lp'].every((n) => speed(n) === 8) && ['compressor_hp', 'turbine_hp'].every((n) => speed(n) === 14) && prod.animations.length === 7, prod.animations.map((a) => `${a.node}:${a.speed}`).join(' '));
-  check('no three-spool claim in the texts', !/three|intermediate|thrust reverser|orta basınç|üç eş/i.test(JSON.stringify(prod.hotspots) + JSON.stringify(prod.parts)));
+  check('three shafts: low pressure turns at 8, intermediate at 11, high pressure at 14 the other way, nothing else spins', ['spinner', 'fan', 'shafts', 'turbine_lp'].every((n) => speed(n) === 8) && ['compressor_ip', 'turbine_ip'].every((n) => speed(n) === 11) && ['compressor_hp', 'turbine_hp'].every((n) => speed(n) === -14) && prod.animations.length === 8, prod.animations.map((a) => `${a.node}:${a.speed}`).join(' '));
+  check('the spool colours follow the three shafts, no thrust reverser claim', ['fan:lp', 'turbine_lp:lp', 'compressor_ip:ip', 'turbine_ip:ip', 'compressor_hp:hp', 'turbine_hp:hp'].every((q) => prod.parts.find((p) => p.id === q.split(':')[0])?.spool === q.split(':')[1]) && !/thrust reverser/i.test(JSON.stringify(prod.hotspots) + JSON.stringify(prod.parts)));
   check('six categories in airflow order, every part has one', prod.categories.length === 6 && prod.parts.every((p) => p.category >= 1 && p.category <= 6));
   check('model parts are in the right groups', await S(page, () => {
     const g = (id, mesh) => !!window.__showcase.rig.parts.get(id)?.obj.getObjectByName(mesh);
-    return g('compressor_hp', 'hp_shaft_outer') && g('compressor_case', 'casing_rings') && !window.__showcase.rig.parts.has('mounts') && !window.__showcase.rig.parts.has('pylon') && g('turbine_case', 'turbine_casing') && g('combustor_case', 'combustor_outer_casing') && g('core_case_front', 'compressor_casing_tube') && g('turbine_lp', 'lp_spacer_rings') && !g('combustor', 'flange_brackets')
-      // audit fixes: the slot-closing stripe stays in the inlet cowl, the duct liner exists, static bearing parts do not spin with the LP shaft, the LP shaft's aft drum turns with the LP turbine
-      && g('nacelle_inlet', 'inlet_stripe') && g('nacelle_inlet', 'fan_case_liner') && g('nacelle_inlet', 'inlet_top_panel')
-      && g('bearings', 'front_bearing_key') && !g('shafts', 'front_bearing_key') && g('turbine_lp', 'lp_shaft_aft_drum');
+    return g('compressor_hp', 'hp_shaft') && g('compressor_case', 'casing_rings') && !window.__showcase.rig.parts.has('mounts') && !window.__showcase.rig.parts.has('pylon') && g('turbine_case', 'turbine_casing') && g('combustor_case', 'combustor_outer_casing') && g('core_case_front', 'compressor_casing_tube') && g('turbine_lp', 'lp_turbine_drum') && g('turbine_ip', 'ip_turbine_disc') && g('combustor', 'fuel_nozzles')
+      // the lip and the liners stay with the inlet cowl, the static bearing does not spin with the shaft, the outlet vanes and their rings are one part
+      && g('nacelle_inlet', 'inlet_lip') && g('nacelle_inlet', 'fan_case_liner') && g('bearings', 'front_bearing') && !g('shafts', 'front_bearing') && g('ogv', 'fan_case_ring') && g('ogv', 'outlet_guide_vanes');
   }));
   await page.locator('.hs-dot[data-id="fan"]').click();
   await page.waitForFunction(() => document.getElementById('hs-panel').classList.contains('open'), null, { timeout: 5000 });
@@ -361,11 +418,11 @@ try {
   // header credit line, no specs panel, no footer credit
   const cr = await S(page, () => { const c = document.getElementById('credit'); const as = [...c.querySelectorAll('a')]; return { text: c.textContent, links: as.map((a) => a.href), inFooter: !!document.querySelector('#controls #credit, #controls .credit'), top: !!c.closest('#top'), corner: c.getBoundingClientRect().right > window.innerWidth * 0.6 && c.getBoundingClientRect().top > window.innerHeight * 0.9 }; });
   const crOne = await S(page, () => { const c = document.getElementById('credit'); return c.getClientRects().length === 1 && c.scrollWidth <= c.clientWidth + 1 && c.getBoundingClientRect().height < 20; });
-  check('credit: "Roll Royce Trent XWB Engine" by hakai315 · CC BY 4.0 as one small corner line outside the title block, title and licence linked', !cr.top && cr.corner && crOne && cr.text === '"Roll Royce Trent XWB Engine" by hakai315 · CC BY 4.0' && cr.links.length === 2 && cr.links[0].startsWith('https://sketchfab.com/3d-models/roll-royce-trent-xwb-engine') && cr.links[1] === 'https://creativecommons.org/licenses/by/4.0/', JSON.stringify(cr));
+  check('credit: Based on "Roll Royce Trent XWB Engine" by hakai315 (modified) · CC BY 4.0 as one small corner line outside the title block, title and licence linked', !cr.top && cr.corner && crOne && cr.text === 'Based on "Roll Royce Trent XWB Engine" by hakai315 (modified) · CC BY 4.0' /* the engine is our own rebuild: the line says so, like About */ && cr.links.length === 2 && cr.links[0].startsWith('https://sketchfab.com/3d-models/roll-royce-trent-xwb-engine') && cr.links[1] === 'https://creativecommons.org/licenses/by/4.0/', JSON.stringify(cr));
   check('the credit footer under the controls bar is gone', !cr.inFooter);
   check('no specifications panel, tab or strings', (await page.locator('#specs-panel, #spec-list, #tab-specs').count()) === 0 && !/specifications|spec-list|specsTab/i.test(await page.evaluate(() => document.body.innerHTML)));
   check('Help & about is one header button (About is the menu\'s first item, no header About), not in the controls bar', await page.locator('#top #btn-help').count() === 1 && await page.locator('#top #btn-about').count() === 0 && await page.locator('#help #btn-about').count() === 1 && (await page.locator('#controls #btn-help').count()) === 0);
-  check('controls: a hairline separates the Tour button from EN/TR', await S(page, () => { const l = getComputedStyle(document.querySelector('#controls .lang')), b = getComputedStyle(document.querySelector('#controls .buttons')); return l.borderLeftWidth === '1px' && l.borderLeftStyle === 'solid' && l.borderLeftColor === b.borderLeftColor; }));
+  check('header: a hairline separates EN/TR from Share', await S(page, () => { const l = getComputedStyle(document.querySelector('.lang:not(.intro-lang)')); return l.borderRightWidth === '1px' && l.borderRightStyle === 'solid'; }));
   check('controls: one three-way view control (Normal, X-ray, Cutaway), no separate x-ray or casing buttons', await page.locator('#view-seg [data-view]').count() === 3 && (await page.locator('#btn-ghost, #btn-casing').count()) === 0);
   check('one Tour button; play/pause is plain', /^Guided tour$/.test((await page.locator('#btn-tour .l-long').textContent()).trim()) && /^Spin: (on|off)$/.test((await page.locator('#btn-motion').textContent()).trim()));
   const fonts = await S(page, () => Promise.all([document.fonts.load('600 20px "Barlow Condensed"', 'ğşıİçö'), document.fonts.load('500 12px "JetBrains Mono"', 'ğşıİçö')]).then(() => ({ d: document.fonts.check('600 20px "Barlow Condensed"', 'ABC'), m: document.fonts.check('500 12px "JetBrains Mono"', 'ABC'), tr: document.fonts.check('600 20px "Barlow Condensed"', 'ğşıİçö') && document.fonts.check('500 12px "JetBrains Mono"', 'ğşıİçö') })));
@@ -376,9 +433,10 @@ try {
   await page.waitForTimeout(1000);
   const fill60 = await S(page, () => window.__showcase.maxPartFill());
   const r60 = await S(page, () => window.__showcase.modelRect());
+  const s60 = await S(page, () => window.__showcase.silhouetteRect()); // the drawn outline: the box of turned cowl doors is far too large
   check('explode slider moves parts', Math.abs((await S(page, () => window.__showcase.explode)) - 0.6) < 0.01);
   check('at 60 % no part fills the screen', fill60 < 1, `fill ${fill60.toFixed(2)}`);
-  check('at 60 % the whole model is still in view', r60.l >= 0 && r60.r <= 1440 && r60.t >= 0 && r60.b <= 900, JSON.stringify(r60));
+  check('at 60 % the whole model is still in view', s60.l >= 0 && s60.r <= 1440 && s60.t >= 0 && s60.b <= 900, JSON.stringify(s60));
   await page.locator('#explode').fill('100');
   await page.waitForTimeout(1000);
   const fill100 = await S(page, () => window.__showcase.maxPartFill());
@@ -491,12 +549,12 @@ try {
   check('casing off fades out instead of snapping', fade.some((a) => a > 0.05 && a < 0.95) && fade.at(-1) < 0.05 && fade[0] > 0.1, fade.map((a) => a.toFixed(2)).join(' '));
   await page.waitForTimeout(900);
   const cs = await S(page, () => window.__showcase.casingState());
-  check('casing off hides every outer casing group and keeps all other parts', cs.casing > 0 && cs.casingHidden === cs.casing && cs.otherHidden === 0 && (await S(page, () => window.__showcase.viewMode)) === 'casingoff', JSON.stringify(cs));
+  check('casing off hides every outer casing group and the pipework that sits on it, and keeps all other parts', cs.casing > 0 && cs.casingHidden === cs.casing && cs.otherHidden === (await S(page, () => window.__showcase.rig.parts.get('accessories').meshes.length)) && (await S(page, () => window.__showcase.viewMode)) === 'casingoff', JSON.stringify(cs));
   check('the combustor casing stays visible with the casing off', await S(page, () => window.__showcase.rig.parts.get('combustor_case').meshes.every((m) => m.visible)));
-  check('casing off hides exactly the inlet cowl and aft nacelle', await S(page, () => [...window.__showcase.rig.parts.values()].filter((p) => p.meshes.every((m) => !m.visible)).map((p) => p.def.id).sort().join() === 'nacelle_aft,nacelle_inlet'));
+  check('casing off hides exactly the inlet cowl, the aft nacelle and the pipework', await S(page, () => [...window.__showcase.rig.parts.values()].filter((p) => p.meshes.every((m) => !m.visible)).map((p) => p.def.id).sort().join() === 'accessories,nacelle_aft,nacelle_inlet'));
   const chamber = await S(page, () => { const r = window.__showcase.rig; const m = r.parts.get('combustor_case').meshes[0].material; return { o: m.opacity, r: m.color.r, b: m.color.b, ring: r.parts.get('combustor').meshes[0].material.opacity, core: r.parts.get('turbine_case').meshes[0].material.opacity }; });
   check('combustor reads as a chamber: warm shell at about 0.42, fuel rings solid, core casings 0.2', Math.abs(chamber.o - 0.42) < 0.03 && chamber.r > chamber.b && chamber.ring === 1 && Math.abs(chamber.core - 0.2) < 0.03, JSON.stringify(chamber));
-  check('view control reads Cutaway', (await page.locator('#view-seg').getAttribute('data-view')) === 'casingoff' && (await page.locator('#view-seg [data-view="casingoff"]').textContent()).trim() === 'Cutaway');
+  check('view control reads Casing off', (await page.locator('#view-seg').getAttribute('data-view')) === 'casingoff' && (await page.locator('#view-seg [data-view="casingoff"]').textContent()).trim() === 'Casing off');
   await page.screenshot({ path: `${out}desktop-4-casing-off.png` });
   await cycleView(page);
   await page.waitForTimeout(700);
@@ -547,8 +605,9 @@ try {
   await page.waitForTimeout(200);
   const pick = await S(page, () => {
     const m = window.__showcase.modelRect();
-    for (let y = m.t + 20; y < m.b - 10; y += 14) for (let x = m.l + 20; x < m.r - 10; x += 14) {
+    for (let y = m.t + 20; y < m.b - 10; y += 6) for (let x = m.l + 20; x < m.r - 10; x += 6) {
       const id = window.__showcase.partAt(x, y);
+      // (a fine grid: little more than the exhaust cone shows past the closed nacelle)
       // a point with margin: the same part 8 px around it, so a pixel of camera drift cannot lose it
       if (id && !['nacelle_inlet', 'nacelle_aft', 'pylon'].includes(id) && document.elementFromPoint(x, y)?.tagName === 'CANVAS' && [[8, 0], [-8, 0], [0, 8], [0, -8]].every(([dx, dy]) => window.__showcase.partAt(x + dx, y + dy) === id)) return { x, y, id };
     }
@@ -714,16 +773,16 @@ try {
   await page.keyboard.press('?');
   await page.waitForTimeout(400);
   const helpSecs = await page.locator('#help section').evaluateAll((els) => els.map((e) => e.dataset.help));
-  check('? opens the help: Mouse and Touch only, no Controls list, no keyboard shortcuts', await page.locator('#help.open').count() === 1 && helpSecs.join() === 'mouse,touch' && (await page.locator('#help kbd').count()) === 0 && (await page.locator('#help li').count()) >= 6, helpSecs.join());
+  check('? opens the help: Mouse, Touch and the keyboard shortcuts, no Controls list', await page.locator('#help.open').count() === 1 && helpSecs.join() === 'mouse,touch,keys' && (await page.locator('#help kbd').count()) === 0 && (await page.locator('#help li').count()) >= 6, helpSecs.join());
   await page.screenshot({ path: `${out}desktop-6a-help.png` });
   await page.locator('#btn-about').click();
   await page.waitForTimeout(500);
   check('opening About closes the popover', await page.locator('#help.open').count() === 0 && await page.locator('#about.open').count() === 1);
   const abNums = await page.locator('#about-body .sec-n').allInnerTexts();
-  const abPerf = await S(page, () => { const s = document.querySelectorAll('#about-body section')[1]; return { rows: s.querySelectorAll('.kv div').length, heap: /heap now|heap \(live\)/i.test(s.textContent), notes: s.querySelectorAll('p').length }; });
-  check('About: four sections 01-04 (what, performance, built with, credits), the performance list ends before the live heap row, no notes', abNums.join() === '01,02,03,04' && (await page.locator('#about-body .chips li').count()) >= 2 && abPerf.rows === 9 && !abPerf.heap && abPerf.notes === 0, JSON.stringify({ abNums, abPerf }));
+  const abPerf = await S(page, () => { const s = document.querySelectorAll('#about-body section')[1]; return { rows: s.querySelectorAll('.kv div').length, heap: /heap now|heap \(live\)/i.test(s.textContent), notes: s.querySelectorAll('p').length, dev: s.querySelector('.about-dev')?.textContent ?? '', visitor: s.querySelector('.kv').textContent }; });
+  check('About: four sections 01-04 (what, performance, built with, credits), the five figures for the visitor with their method, the developer figures in one line', abNums.join() === '01,02,03,04' && (await page.locator('#about-body .chips li').count()) >= 2 && abPerf.rows === 4 && !abPerf.heap && abPerf.notes === 2 && /heap/i.test(abPerf.dev) && !/heap|drawn per frame|JavaScript/i.test(abPerf.visitor), JSON.stringify({ abNums, abPerf }));
   const ab = await S(page, () => { const b = document.getElementById('about-body'); return { links: [...b.querySelectorAll('a')].map((a) => ({ t: a.textContent, h: a.href })), text: b.textContent }; });
-  check('About credits: the source is a real hyperlink, with author, licence link and the modified note; no "not provided"', ab.links.some((l) => /Roll Royce Trent XWB/.test(l.t) && l.h.startsWith('https://sketchfab.com/3d-models/roll-royce-trent-xwb-engine')) && ab.links.some((l) => l.t === 'CC BY 4.0' && l.h === 'https://creativecommons.org/licenses/by/4.0/') && /hakai315/.test(ab.text) && /optimized/.test(ab.text) && !/not provided|verilmedi/i.test(ab.text), JSON.stringify(ab.links));
+  check('About credits: the source is a real hyperlink, with author, licence link and the modified note; no "not provided"', ab.links.some((l) => /Roll Royce Trent XWB/.test(l.t) && l.h.startsWith('https://sketchfab.com/3d-models/roll-royce-trent-xwb-engine')) && ab.links.some((l) => l.t === 'CC BY 4.0' && l.h === 'https://creativecommons.org/licenses/by/4.0/') && /hakai315/.test(ab.text) && /own rebuild/i.test(ab.text) && !/not provided|verilmedi/i.test(ab.text), JSON.stringify(ab.links));
   await page.screenshot({ path: `${out}desktop-6-about.png` });
   await page.keyboard.press('Escape');
   await page.waitForTimeout(500);
@@ -758,7 +817,7 @@ try {
 
   await langClicks(page, false, 'desktop');
   // TR
-  await page.locator('#controls .lang button[data-lang="tr"]').click();
+  await page.locator('.lang:not(.intro-lang) button[data-lang="tr"]').click();
   await langDone(page);
   const subTexts = await page.locator('#part-list .sub-btn').evaluateAll((els) => els.map((e) => e.textContent.trim()));
   check('TR parts list: every sub-item has a Turkish name, six categories', subTexts.length === 15 && subTexts.every((x) => x.length > 2) && (await page.locator('#part-list .cat').count()) === 6, subTexts.join(' | '));
@@ -768,9 +827,9 @@ try {
   await page.locator('#btn-about').click();
   await page.waitForTimeout(400);
   check('About is translated', (await page.locator('#about-body h3').first().textContent()).includes('Bu nedir'));
-  check('TR header credit reads "Roll Royce Trent XWB Engine" — hakai315 · CC BY 4.0', (await page.locator('#credit').innerText()).trim() === '"Roll Royce Trent XWB Engine" — hakai315 · CC BY 4.0');
+  check('TR header credit names the model it is based on, its author and the licence', (await page.locator('#credit').innerText()).trim() === 'Temel alınan model: "Roll Royce Trent XWB Engine" — hakai315 (değiştirildi) · CC BY 4.0');
   await page.keyboard.press('Escape');
-  await page.locator('#controls .lang button[data-lang="en"]').click();
+  await page.locator('.lang:not(.intro-lang) button[data-lang="en"]').click();
   await langDone(page);
   }
 
@@ -885,7 +944,7 @@ try {
   check('airflow costs well under 1 ms of main-thread time per frame', a0.cpuMs < 1, `${a0.cpuMs.toFixed(3)} ms`);
   const legendText = await af.locator('#airflow-legend').innerText();
   check('legend has two swatches, cool air and hot gas', /cool air/i.test(legendText) && /hot gas/i.test(legendText), legendText.replace(/\s+/g, ' '));
-  check('nacelle is a metallic finish', await S(af, () => ['nacelle_inlet', 'nacelle_aft'].every((id) => window.__showcase.rig.parts.get(id).meshes.filter((m) => m.name !== 'inlet_inner_barrel' && m.name !== 'fan_case_liner').every((m) => m.material.metalness > 0.9 && m.material.color.r < 0.45))));
+  check('white painted cowl with a bright metal lip', await S(af, () => { const m = (n) => window.__showcase.rig.allMeshes.find((x) => x.name === n)?.material; return ['inlet_skin', 'fan_cowl'].every((n) => m(n).metalness === 0 && m(n).color.r > 0.45) && m('inlet_lip').metalness === 1; }));
   check('blade materials are double sided (fan not sparse with the casing off)', await S(af, () => ['fan_blades', 'hp_blades', 'lp_turbine_drum'].every((n) => { const m = window.__showcase.rig.allMeshes.find((x) => x.name === n); return m && m.material.side === 2; })));
   await af.screenshot({ path: `${out}airflow-1-normal.png` });
   // the lines really travel: two frames a moment apart differ over the canvas
@@ -994,8 +1053,8 @@ try {
     await cp.goto(`${server.url}#explode=0&view=normal&lang=${lang}`);
     await ready(cp);
     await cp.waitForTimeout(500);
-    const m = await S(cp, () => { const q = (s) => document.querySelector(s).getBoundingClientRect(); return { slider: q('#explode').width, langR: q('#controls .lang').right, barR: q('#controls').right, barL: q('#controls').left, tools: [...document.querySelectorAll('#controls .buttons .btn')].every((b) => b.getBoundingClientRect().right <= q('#controls .lang').left + 1) }; });
-    check(`${w} px ${lang.toUpperCase()}: explode slider is at least 200 px and nothing overflows the bar`, m.slider >= 200 && m.langR <= m.barR + 0.5 && m.tools, JSON.stringify(m));
+    const m = await S(cp, () => { const q = (s) => document.querySelector(s).getBoundingClientRect(); const barR = q('#controls').right; const vis = [...document.querySelectorAll('#controls .btn.tool, #controls .view-seg button')].filter((b) => b.getBoundingClientRect().width > 0); return { slider: q('#explode').width, barR, barL: q('#controls').left, tools: vis.length >= 8 && vis.every((b) => b.getBoundingClientRect().right <= barR + 0.5 && b.getBoundingClientRect().left >= q('#controls').left - 0.5), langInHeader: q('#top .top-actions > .lang').right <= q('#top').right + 0.5 }; });
+    check(`${w} px ${lang.toUpperCase()}: explode slider is wide enough (200 px; 140 px below 1440) and nothing overflows the bar, EN/TR sits in the header`, m.slider >= (w >= 1440 ? 200 : 140) && m.tools && m.langInHeader, JSON.stringify(m));
     await cp.close();
   }
   }
@@ -1003,6 +1062,7 @@ try {
   if (on('desktop') || on('story')) await part('story', async () => (await import('./smoke-story.mjs')).smokeStory({ newContext, url: server.url, check, watch, ready, out }));
   if (on('desktop') || on('ideas')) await part('ideas', async () => (await import('./smoke-ideas.mjs')).smokeIdeas({ newContext, url: server.url, check, watch, ready, settle }));
   if (on('fit')) await part('fit', async () => (await import('./smoke-fit.mjs')).smokeFit({ newContext, url: server.url, check, watch, ready, settle }));
+  if (!FIREFOX && !WEBKIT && (on('desktop') || on('behaviour'))) await part('behaviour', async () => (await import('./smoke-behaviour.mjs')).smokeBehaviour({ newContext, url: server.url, check, watch, ready, settle }));
   if (!WEBKIT && (on('desktop') || on('polish'))) await part('polish', async () => (await import('./smoke-polish.mjs')).smokePolish({ newContext, url: server.url, check, watch, ready, settle }));
 
   // ================= mobile 390x844 =================
@@ -1143,12 +1203,14 @@ try {
   if (!FIREFOX && on('embed')) await part('embed', async () => (await import('./smoke-embed.mjs')).smokeEmbed({ newContext, url: server.url, check, watch, ready }));
   if (!FIREFOX && on('ar')) await part('ar', async () => (await import('./smoke-ar.mjs')).smokeAr({ newContext, url: server.url, check, watch, ready }));
   if (!FIREFOX && on('hangar')) await part('hangar', async () => (await import('./smoke-hangar.mjs')).smokeHangar({ newContext, url: server.url, check, watch, ready }));
+  if (!FIREFOX && !WEBKIT && on('use')) await part('use', async () => (await import('./smoke-use.mjs')).smokeUse({ newContext, check, url: server.url, ready, watch }));
   check('no console errors or warnings', problems.length === 0, problems.slice(0, 3).join(' | '));
 } catch (err) {
   console.error(err);
   checks.push({ name: 'smoke crashed', ok: false });
 } finally {
-  await browser?.close();
+  clearInterval(watchdog);
+  await within(CLOSE_MS, 'browser close', browser?.close() ?? Promise.resolve()).catch((e) => check('browser close hung', false, e.message));
   server.stop();
   if (ffHome) rmSync(ffHome, { recursive: true, force: true });
 }

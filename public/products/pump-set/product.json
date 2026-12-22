@@ -5,8 +5,8 @@
     "tr": "Santrifüj pompa grubu"
   },
   "tagline": {
-    "en": "Take an end-suction pump and its motor apart, part by part, and follow the water from the suction flange to the discharge.",
-    "tr": "Uç emişli bir pompayı ve motorunu parça parça açın; suyun emişten basmaya yolunu izleyin."
+    "en": "Take an end-suction pump and its motor apart, and follow the water from suction to discharge.",
+    "tr": "Uçtan emişli bir pompayı ve motorunu parçalarına ayırın; suyun emiş flanşından basma flanşına yolunu izleyin."
   },
   "model": {
     "src": "model.glb"
@@ -76,14 +76,19 @@
         "tr": "Emiş flanşı"
       },
       "category": 2,
+      "ghost": true,
+      "casing": true,
+      "fade": {
+        "xray": 0.3
+      },
       "explode": {
         "axis": [
           1,
           0,
           0
         ],
-        "distance": 0.85,
-        "order": 7
+        "distance": 0.64,
+        "order": 6
       }
     },
     {
@@ -117,14 +122,19 @@
         "tr": "Basma flanşı"
       },
       "category": 2,
+      "ghost": true,
+      "casing": true,
+      "fade": {
+        "xray": 0.3
+      },
       "explode": {
         "axis": [
-          0.9701,
-          0.2425,
+          1,
+          0,
           0
         ],
-        "distance": 0.66,
-        "order": 7
+        "distance": 0.64,
+        "order": 6
       },
       "view": {
         "position": [
@@ -319,7 +329,7 @@
       "node": "coupling_spider",
       "name": {
         "en": "Coupling elastomer element",
-        "tr": "Kaplin elastomer eleman"
+        "tr": "Elastomer kaplin elemanı"
       },
       "category": 5,
       "explode": {
@@ -483,7 +493,7 @@
       },
       "body": {
         "en": "The impeller is the one part that moves the water. As it spins, its curved vanes sweep the water outward and raise its speed. Discs on both sides keep the flow between the vanes.",
-        "tr": "Suyu hareket ettiren tek parça çarktır. Dönerken eğri kanatçıkları suyu dışa savurur ve hızını artırır. İki yandaki diskler akışı kanatçıkların arasında tutar."
+        "tr": "Suyu hareket ettiren parça çarktır. Dönerken eğri kanatçıkları suyu dışa savurur ve hızını artırır. İki yandaki diskler akışı kanatçıkların arasında tutar."
       },
       "view": {
         "position": [
@@ -509,7 +519,7 @@
       },
       "body": {
         "en": "The shaft carries the motor torque to the impeller. It turns in bearings inside the bearing bracket, and a seal where it leaves the casing keeps the water in.",
-        "tr": "Mil, motor torkunu çarka taşır. Yatak gövdesinin içindeki yataklarda döner; gövdeden çıktığı yerdeki conta suyu içeride tutar."
+        "tr": "Mil, motor torkunu çarka taşır. Yatak gövdesinin içindeki yataklarda döner; gövdeden çıktığı yerdeki salmastra suyu içeride tutar."
       },
       "view": {
         "position": [
@@ -599,7 +609,7 @@
       },
       "body": {
         "en": "The baseplate holds the pump and the motor in line and carries them as one unit. It is bolted or grouted to the foundation. This showcase shows two types: an open steel baseplate and a skid with a drip tray.",
-        "tr": "Taban şasisi pompayı ve motoru aynı hizada tutar, tek bir ünite olarak taşır. Temele cıvatalanır veya grout ile sabitlenir. Bu vitrinde iki tür görülür: açık çelik şasi ve damlama tavalı kızak."
+        "tr": "Taban şasisi pompayı ve motoru aynı hizada tutar, tek bir ünite olarak taşır. Temele cıvatalanır ya da dolgu harcıyla sabitlenir. Bu vitrinde iki tür görülür: açık çelik şasi ve damlama tavalı kızak."
       },
       "view": {
         "position": [
@@ -812,11 +822,11 @@
   "about": {
     "what": {
       "en": "A generic end-suction centrifugal pump driven by an electric motor on a baseplate: orbit it, take it apart, see through the casing and follow the water from the suction flange to the discharge. It also carries a small configuration: motor size, baseplate type and paint.",
-      "tr": "Taban şasisi üzerinde elektrik motoruyla çalışan, genel bir uç emişli santrifüj pompa: etrafında dönün, parçalarına ayırın, gövdenin içini görün ve suyun emişten basmaya yolunu izleyin. Küçük bir yapılandırma da içerir: motor boyutu, şasi türü ve boya."
+      "tr": "Taban şasisi üzerinde elektrik motoruyla çalışan, genel bir uçtan emişli santrifüj pompa: etrafında dönün, parçalarına ayırın, gövdenin içini görün ve suyun emişten basmaya yolunu izleyin. Küçük bir yapılandırma da içerir: motor boyutu, şasi türü ve boya."
     },
     "how": {
-      "en": "The model is original and generated in code. It has one node per part, so explode, cards, x-ray and the configuration options are all data in product.json. Texts describe the machine type in general terms and state no performance figures.",
-      "tr": "Model özgündür ve kodla üretilmiştir. Her parça ayrı bir düğümdür; bu yüzden patlatma, kartlar, röntgen görünümü ve yapılandırma seçenekleri product.json içindeki veridir. Metinler makine türünü genel olarak anlatır, performans değeri vermez."
+      "en": "The model is original and generated in code. Each part is a separate model, so taking apart, cards, x-ray and the configuration options all come from data. Texts describe the machine type in general terms and state no performance figures.",
+      "tr": "Model özgündür ve kodla üretilmiştir. Her parça ayrı bir modeldir; ayırma, kartlar, röntgen ve yapılandırma seçenekleri veriden gelir. Metinler makine türünü genel olarak anlatır, performans değeri vermez."
     },
     "performance": [
       {
@@ -828,31 +838,34 @@
       },
       {
         "label": {
+          "en": "First frame on this device",
+          "tr": "Bu cihazda ilk kare"
+        },
+        "live": "firstRender"
+      },
+      {
+        "label": {
           "en": "Model geometry",
           "tr": "Model geometrisi"
         },
-        "live": "geometry"
+        "live": "geometry",
+        "dev": true
       },
       {
         "label": {
           "en": "Initial JavaScript (gzip)",
           "tr": "İlk JavaScript (gzip)"
         },
-        "stat": "jsGzip"
+        "stat": "jsGzip",
+        "dev": true
       },
       {
         "label": {
           "en": "Triangles drawn per frame",
           "tr": "Kare başına çizilen üçgen"
         },
-        "live": "triangles"
-      },
-      {
-        "label": {
-          "en": "First frame on this device",
-          "tr": "Bu cihazda ilk kare"
-        },
-        "live": "firstRender"
+        "live": "triangles",
+        "dev": true
       }
     ],
     "stack": [
@@ -879,8 +892,8 @@
     },
     {
       "key": {
-        "en": "Suction flange bolts",
-        "tr": "Emiş flanşı cıvataları"
+        "en": "Suction flange bolt holes",
+        "tr": "Emiş flanşı cıvata delikleri"
       },
       "value": 8,
       "note": {
@@ -893,8 +906,8 @@
     },
     {
       "key": {
-        "en": "Discharge flange bolts",
-        "tr": "Basma flanşı cıvataları"
+        "en": "Discharge flange bolt holes",
+        "tr": "Basma flanşı cıvata delikleri"
       },
       "value": 4,
       "note": {
@@ -922,9 +935,9 @@
   ],
   "dimensions": {
     "caption": {
-      "en": "Nominal size of this 3D model (1 unit = 1 m), not a catalogue datasheet.",
-      "tr": "Bu 3B modelin nominal ölçüsüdür (1 birim = 1 m); katalog verisi değildir."
-    },
+      "en": "Nominal size of this 3D model, not a catalogue datasheet.",
+      "tr": "Bu 3B modelin nominal ölçüsüdür; katalog verisi değildir."
+    }, "short": {"en": "Nominal size of this 3D model.", "tr": "Bu 3B modelin nominal ölçüsü."},
     "items": [
       {
         "id": "length",
@@ -963,7 +976,7 @@
           "en": "Nominal size of this 3D model",
           "tr": "Bu 3B modelin nominal ölçüsü"
         },
-        "quote": "Baseplate end to suction flange face, in the model (1 unit = 1 m)."
+        "quote": {"en": "Baseplate end to suction flange face, in the model.", "tr": "Taban şasisinin ucundan emiş flanşının yüzüne, modelde."}
       },
       {
         "id": "height",
@@ -979,7 +992,7 @@
         ],
         "b": [
           0.804,
-          0.638,
+          0.624,
           0
         ],
         "offset": [
@@ -988,11 +1001,11 @@
           0
         ],
         "value": {
-          "n": 0.638,
+          "n": 0.624,
           "dp": 3,
           "unit": "m",
           "alt": {
-            "n": 25.1,
+            "n": 24.6,
             "dp": 1,
             "unit": "in"
           }
@@ -1002,7 +1015,7 @@
           "en": "Nominal size of this 3D model",
           "tr": "Bu 3B modelin nominal ölçüsü"
         },
-        "quote": "Floor to the discharge flange face, in the model (1 unit = 1 m)."
+        "quote": {"en": "Floor to the discharge flange face, in the model.", "tr": "Zeminden basma flanşının yüzüne, modelde."}
       },
       {
         "id": "axis",
@@ -1041,7 +1054,7 @@
           "en": "Nominal size of this 3D model",
           "tr": "Bu 3B modelin nominal ölçüsü"
         },
-        "quote": "Floor to the shaft axis, in the model (1 unit = 1 m)."
+        "quote": {"en": "Floor to the shaft axis, in the model.", "tr": "Zeminden mil eksenine, modelde."}
       }
     ]
   },
@@ -1201,7 +1214,7 @@
               "en": "blue",
               "tr": "mavi"
             },
-            "color": "#143a5e",
+            "color": "#13487f",
             "variant": "finish-blue"
           },
           {
@@ -1215,7 +1228,7 @@
               "en": "green",
               "tr": "yeşil"
             },
-            "color": "#1f4a3a",
+            "color": "#1c6b4b",
             "variant": "finish-green"
           },
           {
@@ -1229,7 +1242,7 @@
               "en": "grey",
               "tr": "gri"
             },
-            "color": "#232930",
+            "color": "#78828a",
             "variant": "finish-grey"
           }
         ]
@@ -1241,6 +1254,7 @@
       {
         "id": "suction",
         "hotspot": "flanges",
+        "phoneView": { "position": [1.554, 0.893, 1.261], "target": [0.15, 0.36, 0] },
         "highlight": [
           "suction_flange"
         ],
@@ -1323,8 +1337,8 @@
           "airflow": false
         },
         "caption": {
-          "en": "Fifteen parts, each one a separate piece. Take it apart yourself.",
-          "tr": "On beş parça, her biri ayrı bir parça. Siz de ayırıp inceleyin."
+          "en": "Fifteen separate parts. Take it apart yourself.",
+          "tr": "On beş ayrı parça. Siz de ayırıp inceleyin."
         },
         "duration": 8
       }
@@ -1335,7 +1349,7 @@
     "label": { "en": "Water flow", "tr": "Su akışı" },
     "colors": { "suction": "#7fe8ff", "discharge": "#2f9bff" },
     "legend": [
-      { "color": "suction", "label": { "en": "Suction", "tr": "Emme" } },
+      { "color": "suction", "label": { "en": "Suction", "tr": "Emiş" } },
       { "color": "discharge", "label": { "en": "Discharge", "tr": "Basma" } }
     ],
     "stubs": { "suction": 0.14, "rise": 0.05, "bend": 0.09, "run": 0.04, "turn": [1, 0, 0] },
@@ -1352,15 +1366,15 @@
       "label": { "en": "Factory", "tr": "Fabrika" },
       "metresPerUnit": 1,
       "poses": {
-        "factoryWide": { "position": [1.36, 0.78, 2.3], "target": [0.0, 0.5, -0.1] }
+        "factoryWide": { "position": [1.26, 0.92, 2.73], "target": [0.12, 0.52, -0.1] }
       },
       "factory": {
         "ports": {
-          "suction": { "at": [0.806, 0.3, 0], "dir": [1, 0, 0], "flangeR": 0.1, "flangeT": 0.024, "pipeR": 0.05, "boltCircle": 0.08, "bolts": 8, "boltPhase": 0 },
-          "discharge": { "at": [0.6, 0.626, 0], "dir": [0, 1, 0], "flangeR": 0.082, "flangeT": 0.022, "pipeR": 0.04, "boltCircle": 0.063, "bolts": 4, "boltPhase": 0.7854 }
+          "suction": { "at": [0.804, 0.3, 0], "dir": [1, 0, 0], "flangeR": 0.1, "flangeT": 0.024, "pipeR": 0.05, "boltCircle": 0.08, "bolts": 8, "boltPhase": 0.3927 },
+          "discharge": { "at": [0.6, 0.624, 0], "dir": [0, 1, 0], "flangeR": 0.082, "flangeT": 0.022, "pipeR": 0.04, "boltCircle": 0.0625, "bolts": 4, "boltPhase": 0.7854 }
         },
-        "terminals": { "m1": [-0.236, 0.483, -0.07], "m2": [-0.266, 0.483, -0.07], "m3": [-0.308, 0.514, -0.07] },
-        "anchors": { "x": [-0.8, -0.16, 0.3, 0.68], "z": 0.235 }
+        "terminals": { "m1": [-0.236, 0.466, -0.092], "m2": [-0.266, 0.466, -0.092], "m3": [-0.308, 0.494, -0.092] },
+        "anchors": { "x": [-0.8, -0.16, 0.3, 0.695], "z": 0.172 }
       }
     }
   ],
@@ -1390,12 +1404,8 @@
       "tr": "Pompa suyu nasıl iletir"
     },
     "storyInvite": {
-      "en": "Take the guided tour: how the pump moves water in {s} seconds, then each part",
-      "tr": "Rehberli tura çıkın: pompa suyu {s} saniyede nasıl iletir, sonra her parça"
-    },
-    "introLine": {
-      "en": "An interactive 3D showcase for machine manufacturers. Orbit the product, take it apart, see through the casing, pick its motor, base and paint, or take a guided tour.",
-      "tr": "Makine üreticileri için etkileşimli 3B vitrin. Ürünü döndürün, parçalarına ayırın, gövdenin içini görün, motorunu, tabanını ve rengini seçin ya da rehberli turla gezin."
+      "en": "Watch how the pump moves water in {s} seconds, then tour each part",
+      "tr": "Pompanın suyu {s} saniyede nasıl ilettiğini izleyin, sonra her parçayı gezin"
     },
     "seeInsideTip": {
       "en": "X-ray view: the casing turns see-through",

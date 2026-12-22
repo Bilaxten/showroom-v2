@@ -10,12 +10,14 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { expandRings } from './rings.mjs';
 
 const [glb, outFile] = process.argv.slice(2);
 if (!glb || !outFile) { console.error('usage: node scripts/model/geometry-facts.mjs <model.glb> <engine-geometry.json>'); process.exit(2); }
 await MeshoptDecoder.ready;
 const doc = await new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder }).read(resolve(glb));
 
+expandRings(doc);
 const facts = {};
 for (const top of (doc.getRoot().getDefaultScene() ?? doc.getRoot().listScenes()[0]).listChildren()) {
   let xmin = 1e9, xmax = -1e9, rmin = 1e9, rmax = 0, tris = 0;
@@ -46,7 +48,7 @@ const result = {
     fanX: g.fan.x,
     bypassInnerWallRadius: g.turbine_case.radius[1],
     bypassOuterWallRadius: g.nacelle_aft.radius[0],
-    bypassX: [g.ogv.x[0], g.nacelle_aft.x[1]],
+    bypassX: [-2.716, g.nacelle_aft.x[1]], // from the splitter's lip
     coreIntakeRadius: g.core_case_front.radius[1],
     coreCasingRadius: g.turbine_case.radius[1],
     compressorX: [g.compressor_ip.x[0], g.compressor_hp.x[1]],

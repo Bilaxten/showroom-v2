@@ -71,11 +71,14 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg-0); -webkit-tap-highlight-color: transparent; }
 body {
-  background: radial-gradient(ellipse 90% 80% at 50% 38%, var(--bg-2) 0%, var(--bg-1) 52%, var(--bg-0) 100%);
+  background: radial-gradient(ellipse 85% 78% at 50% 40%, #2f3239 0%, #1d2026 50%, #111215 100%); /* studio backdrop: near black, a breath of blue */
   font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  /* a drag on the stage or the intro never selects interface text; what a visitor may copy (cards, the quote, the embed code, About) stays selectable */
+  -webkit-user-select: none; user-select: none;
 }
+#hs-panel, #info-detail, .quote, .modal-body, input, textarea, code, pre { -webkit-user-select: text; user-select: text; }
 [hidden] { display: none !important; }
 h1, h2, h3, p, ul, dl { margin: 0; }
 ul { padding: 0; list-style: none; }
@@ -196,10 +199,6 @@ body[data-state='ready'][data-mode='intro'] #intro { opacity: 1; visibility: vis
 .intro-body { max-width: 540px; display: grid; gap: var(--s4); justify-items: start; }
 .intro-title { font-family: var(--display); font-size: clamp(48px, 6.4vw, 88px); font-weight: 600; line-height: 0.94; letter-spacing: 0.005em; text-transform: uppercase; text-wrap: balance; }
 .intro-line { font-size: 16px; line-height: 1.55; color: var(--text-2); max-width: 46ch; }
-.intro-sample { display: grid; gap: 2px; padding: var(--s1) 0 var(--s1) var(--s3); border-left: 2px solid var(--accent); }
-.intro-sample-label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.intro-sample-label::before { content: '00 \2014  '; }
-.intro-sample-name { font-family: var(--display); font-size: 24px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
 .intro-actions { display: flex; align-items: center; gap: var(--s4); margin-top: var(--s2); }
 .intro-body > * { opacity: 0; translate: 0 var(--shift); transition: opacity var(--dur) var(--ease), translate var(--dur-move) var(--ease); }
 body[data-state='ready'][data-mode='intro'] .intro-body > * { opacity: 1; translate: 0 0; }
@@ -445,6 +444,7 @@ h3 { font-family: var(--display); font-size: 22px; font-weight: 600; letter-spac
   opacity: 0; scale: 0.96; transition: opacity calc(var(--dur) * 0.66) var(--ease), scale calc(var(--dur-move) * 0.66) var(--ease);
 }
 .popover.open { opacity: 1; scale: 1; transition-duration: var(--dur), var(--dur-move); }
+.popover:focus { outline: none; } /* the dialog itself takes the keyboard when it has nothing to focus */
 .popover h2 { font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: var(--s3); }
 .popover { width: min(580px, calc(100vw - 24px)); max-height: calc(100vh - 110px); max-height: calc(100dvh - 110px); overflow-y: auto; overscroll-behavior: contain; }
 .popover section + section { margin-top: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--line); }
@@ -634,8 +634,8 @@ kbd { min-width: 26px; padding: 2px 6px; text-align: center; font-family: var(--
 
 /* ---------- phone landscape (wide but short): a slim header and bar give the model the height ---------- */
 @media (min-width: 721px) and (max-height: 500px) and (orientation: landscape) {
-  /* no room for the story invitation next to a card on a phone held sideways: Story stays in the header */
-  #story-invite { display: none; }
+  #story-invite { bottom: calc(var(--ctl-bottom) + var(--ctl-h) + 4px); }
+  .hs-panel .card-actions { box-shadow: 0 -12px 12px -2px var(--surface); }
   :root { --ctl-bottom: max(10px, var(--safe-b), var(--credit-room, 0px)); --ctl-h: 52px; --panel-top-min: 56px; }
   #top { padding-top: max(10px, var(--safe-t)); }
   h1 { font-size: 20px; }
@@ -667,8 +667,7 @@ kbd { min-width: 26px; padding: 2px 6px; text-align: center; font-family: var(--
   .intro-body { max-width: calc(min(640px, 46vw) - clamp(24px, 5vw, 60px) - 12px); gap: var(--s2); }
   .intro-title { font-size: clamp(30px, 9vh, 46px); }
   .intro-line { font-size: 13px; line-height: 1.45; }
-  .intro-sample { display: none; }
-  .intro-actions { margin-top: 0; }
+    .intro-actions { margin-top: 0; }
   .btn.cta { height: 40px; padding: 0 var(--s4); }
 }
 
@@ -767,7 +766,7 @@ body.lang-out :is(#top .brand, #top .top-actions .lbl, #intro .intro-body > :not
 /* one active-state rule for every control: full-strength label and the 2 px accent underline (no green icons) */
 /* the Dimensions toggle: a labelled switch in the engine row, after regimes and section on desktop, its own line on phones */
 .dock-row.dock-tools { display: flex; flex-wrap: wrap; gap: var(--s2); }
-#btn-share-dock { display: none; }
+#btn-viewlink-dock { display: none; }
 .dock-toggle {
   position: relative; display: inline-flex; align-items: center; gap: var(--s2); height: 32px; padding: 0 var(--s3); border: 1px solid var(--line); border-radius: var(--radius);
   background: none; color: var(--muted); font-family: var(--mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap;
@@ -803,7 +802,7 @@ body.lang-out :is(#top .brand, #top .top-actions .lbl, #intro .intro-body > :not
   transition: opacity var(--dur) var(--ease), translate var(--dur) var(--ease);
 }
 #story-invite.on { opacity: 1; translate: 0 0; pointer-events: auto; }
-body[data-story='on'] #story-invite, body[data-mode='intro'] #story-invite { display: none; }
+body[data-story='on'] #story-invite, body[data-mode='intro'] #story-invite, body:has(#help:not([hidden])) #story-invite { display: none; }
 
 #story {
   position: fixed; z-index: 12; left: 50%; bottom: var(--ctl-bottom); width: min(640px, calc(100vw - 16px)); padding: var(--s3) var(--s4) calc(var(--s4) + 2px); overflow: hidden;
@@ -828,7 +827,7 @@ body[data-story='on'] #controls, body[data-story='on'] #tour, body[data-story='o
 @media (max-width: 720px) {
   #controls[data-eng='open'] #engine-dock { grid-template-columns: minmax(0, 1fr); gap: var(--s1); padding: var(--s1) var(--s2) var(--s2); margin-bottom: var(--s1); }
   .dock-row { grid-template-columns: 4em minmax(0, 1fr) auto; }
-  #btn-share-dock { display: inline-flex; }
+  #btn-viewlink-dock { display: inline-flex; }
   .dock-toggle { height: 40px; }
   .seg button { height: 34px; }
   #story { left: var(--s2); width: auto; padding: var(--s2) var(--s3) calc(var(--s3) + 2px); transform: translateY(var(--shift)); }
@@ -872,7 +871,7 @@ html[data-embed='1'] #controls .btn.tool { padding: 0 var(--s3); }
 html[data-embed='1'] #controls .lbl, html[data-embed='1'] .slider-label { display: none; }
 html[data-embed='1'] #btn-env, html[data-embed='1'] #btn-story { display: inline-flex; }
 html[data-embed='1'] #controls .dock-toggle .lbl { display: inline; }
-html[data-embed='1'] #btn-share-dock { display: none; }
+html[data-embed='1'] #btn-viewlink-dock { display: none; }
 html[data-embed='1'] .explode-group { min-width: 0; }
 html[data-embed='1'] .buttons { padding-left: var(--s2); }
 html[data-embed='1'] #controls .lang { padding-left: var(--s2); }
@@ -880,23 +879,23 @@ html[data-embed='1'] #controls .lang { padding-left: var(--s2); }
 html[data-embed-bg='transparent'], html[data-embed-bg='transparent'] body { background: transparent !important; }
 
 /* ---------- Share popover (src/app/share.ts): link, PNG, QR code ---------- */
-.share { padding: var(--s3); }
-.share h2 { margin-bottom: var(--s2); }
-.share-list { display: grid; gap: 2px; }
-.share-item { display: flex; align-items: center; gap: var(--s2); min-height: 36px; padding: 0 var(--s2); border: 0; border-radius: var(--radius); background: transparent; color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
-.share-item .ic { flex: none; }
-.share-item[hidden] { display: none; }
-@media (hover: hover) and (pointer: fine) { .share-item:hover { background: rgba(255, 255, 255, 0.07); } }
-.share-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.share-qr { display: grid; place-items: center; margin-top: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--line); min-height: 148px; opacity: 0; transition: opacity var(--dur) var(--ease); }
-.share-qr[data-on='1'] { opacity: 1; }
-.share-qr svg { display: block; border-radius: 4px; }
-@media (pointer: coarse), (max-width: 720px) { .share-item { min-height: 44px; } }
-#btn-share-sheet { margin-top: var(--s3); min-height: 44px; }
+.viewlink { padding: var(--s3); }
+.viewlink h2 { margin-bottom: var(--s2); }
+.vl-list { display: grid; gap: 2px; }
+.vl-item { display: flex; align-items: center; gap: var(--s2); min-height: 36px; padding: 0 var(--s2); border: 0; border-radius: var(--radius); background: transparent; color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.vl-item .ic { flex: none; }
+.vl-item[hidden] { display: none; }
+@media (hover: hover) and (pointer: fine) { .vl-item:hover { background: rgba(255, 255, 255, 0.07); } }
+.vl-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.vl-qr { display: grid; place-items: center; margin-top: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--line); min-height: 148px; opacity: 0; transition: opacity var(--dur) var(--ease); }
+.vl-qr[data-on='1'] { opacity: 1; }
+.vl-qr svg { display: block; border-radius: 4px; }
+@media (pointer: coarse), (max-width: 720px) { .vl-item { min-height: 44px; } }
+#btn-viewlink-sheet { margin-top: var(--s3); min-height: 44px; }
 
 /* the "Save PNG" tool: in the header outside an embed (labelled on desktop, icon on phones), in the bar of an embed */
 /* phones: Embed and Save PNG are icons in the header; four of them squeeze the title block into more lines, so Save PNG moves to the engine row (src/app/snapshot.ts) and the title shrinks a step on the narrowest phones */
-@media (max-width: 720px) { .top-actions #btn-embed { width: 40px; padding: 0; } .top-actions #btn-embed .lbl { display: none; } .top-actions #btn-embed::after { display: none; }   .top-actions #btn-share { display: none; } }
+@media (max-width: 720px) { .top-actions #btn-embed { width: 40px; padding: 0; } .top-actions #btn-embed .lbl { display: none; } .top-actions #btn-embed::after { display: none; }   .top-actions #btn-viewlink { display: none; } }
 @media (max-width: 380px) { h1 { font-size: 20px; } }
 
 .ecfg-card { width: min(940px, 100%); }
@@ -1018,3 +1017,17 @@ button, a, label, summary, [role='tab'], [role='button'], .hs-dot { touch-action
 /* touch screens: a question mark (the help lists the gestures), not a keyboard */
 .ic-touch { display: none; }
 @media (pointer: coarse) { #btn-help .ic-kbd { display: none; } #btn-help .ic-touch { display: block; } }
+/* a number hands a drag or a pinch on to the 3D view (src/hotspots.ts): the browser must not take the gesture first */
+.hs-dot { touch-action: none; }
+/* a phone held sideways: one short line, just above the bar */
+@media (max-height: 500px) { #dims-caption { bottom: calc(var(--ctl-bottom) + var(--ctl-h) + var(--s1)); max-width: calc(100vw - 16px); white-space: nowrap; font-size: 10.5px; padding: 2px var(--s2); } }
+
+#sheet[data-snap='peek'] #info-detail p#info-body.cut { -webkit-line-clamp: 2; }
+@media (min-height: 800px) { #sheet[data-snap='peek'] #info-detail p#info-body.cut { -webkit-line-clamp: 3; } }
+.card-more { align-self: flex-start; margin: 0; padding: 0; min-height: 20px; border: 0; background: none; color: var(--accent); font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; text-decoration: underline; text-underline-offset: 3px; }
+.card-more[hidden], #sheet:not([data-snap='peek']) .card-more { display: none; }
+/* the header's switches keep a plate of their own where the machine can reach under them: the pipe, the room's signs */
+@media (min-width: 721px), (max-height: 500px) { #env-seg { background: var(--surface); } }
+@media (min-width: 721px) { #top .top-actions { background: var(--surface); border-radius: var(--radius); box-shadow: 0 0 0 1px var(--line); } }
+/* "Copied" goes under the airflow legend, not over it */
+@media (min-width: 721px) { html:not([data-embed='1']) body[data-airflow='on'] #toast { top: max(122px, calc(var(--hdr-bottom, 0px) + 46px)); } }
