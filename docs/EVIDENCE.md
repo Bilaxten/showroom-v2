@@ -4,7 +4,7 @@ The one place for build hashes, dated test rounds and the numbers that belong to
 
 - The hashes below are commits of the private working repository, not of this one. This repository holds published snapshots (section 2).
 - "kB" is 1,024 bytes, as the build prints it.
-- The published build is `d3a3766` (2026-12-22): section 3.8 has its test round, section 3.9 its load times. Sections 3.1 to 3.7 describe older builds and are kept as history; their numbers do not describe the published one.
+- The published build is `9a251c4` (2026-12-22). It differs from `d3a3766` only in the load times shown on the pages, two pictures of the sales page and the scripts for them, so the results of `d3a3766` stand for it: section 3.8 has its test round, section 3.9 its load times. Sections 3.1 to 3.7 describe older builds and are kept as history; their numbers do not describe the published one.
 
 ## 1. Builds, in order
 
@@ -26,7 +26,8 @@ Commit dates are those of the working repository.
 | `dc6ead6` | 2026-12-21 | Cold start: shader programs linked in parallel, room textures painted in a worker |
 | `98946e5` | 2026-12-21 | `dc6ead6` plus the section-cut and Dimensions-button fixes, plus a smoke-test fix (the loading still holds the light model back too). The code of the published snapshot `f68d296` |
 | `360bb47` | 2026-12-22 | The large revision: turbofan rebuilt from code, new surfaces and light, Hangar and Factory reworked, light tier for weak phone GPUs, simpler interface. Full test round (3.8) |
-| `d3a3766` | 2026-12-22 | Load order: the small model comes first on every visit; one shader per frame where compiling would block the page (3.9). The published build and the code of this snapshot |
+| `d3a3766` | 2026-12-22 | Load order: the small model comes first on every visit; one shader per frame where compiling would block the page (3.9) |
+| `9a251c4` | 2026-12-22 | Sales page and About: load times measured on real devices, the QR code in the share picture carries the public address. The published build and the code of this snapshot |
 
 Other commits named in the documents: `d868525` (2026-12-19, light model first), `17f860b` (2026-12-19, scroll-driven casing dissolve), `4224e67` (2026-12-17, merge of the layout branch; a test round with reds, 3.1), `1dbe353` (2026-12-16, phone portrait framing, engine 23 % to 38 % of the screen height), `7ee6ad4` and `9c7a50f` (2026-12-18, Factory plinth and framing; real worker figure), `055ce85` (2026-12-19, the Hangar uses the same worker).
 
@@ -40,7 +41,7 @@ Other commits named in the documents: `d868525` (2026-12-19, light model first),
 | `91b66f0` | 2026-12-21 | `c9f0006` |
 | `2075193` | 2026-12-21 | `dc6ead6` |
 | `f68d296` | 2026-12-21 | `98946e5` |
-| this one | 2026-12-22 | `d3a3766` |
+| this one | 2026-12-22 | `9a251c4` |
 
 The history of this repository is these snapshots. The working history (including the merge commits of the parallel packages) is private.
 
@@ -235,7 +236,7 @@ What got worse: the full model is complete later, by 0.32 s (Zen, cold), 0.37 s 
 
 The MacBook and S25 FE rows were measured by a second session, on the Mac; the other rows by a session on the Windows PC. The raw rows of this table are not in this repository.
 
-The 3.45 s in Safari is one open with a late first paint; it is kept. On the Windows PC the browser window was hidden and drew on the GPU. On the iPad the value was read from the page's own About dialog, in steps of 0.1 s; when the full model was in could not be read there. Mean time until the full model was in: 2.4 s in Chrome and 4.5 s in Zen on the Windows PC, 2.9 s in Chrome and 2.6 s in Firefox on the A32, 1.0 s, 1.3 s and 1.2 s in Chrome, Zen and Safari on the MacBook, 1.9 s in both browsers on the S25 FE. The commit after `d3a3766` changes only the texts with these numbers, two pictures of the sales page and the checks for them.
+The 3.45 s in Safari is one open with a late first paint; it is kept. On the Windows PC the browser window was hidden and drew on the GPU. On the iPad the value was read from the page's own About dialog, in steps of 0.1 s; when the full model was in could not be read there. Mean time until the full model was in: 2.4 s in Chrome and 4.5 s in Zen on the Windows PC, 2.9 s in Chrome and 2.6 s in Firefox on the A32, 1.0 s, 1.3 s and 1.2 s in Chrome, Zen and Safari on the MacBook, 1.9 s in both browsers on the S25 FE. The commit published after it, `9a251c4`, changes no code of the viewer. On it the sales-page checks (10/10) and the content checks (19/19) were run; two content checks looked for the old rows, failed first and were adapted to the new ones.
 
 ## 4. Live site checks
 
